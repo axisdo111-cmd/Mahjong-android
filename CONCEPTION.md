@@ -13,7 +13,7 @@ Cible : Samsung Galaxy S23 Ultra, **portrait uniquement**, langue **français**,
 - Effet 3D : chaque couche est décalée vers le haut-gauche, avec épaisseur et ombre portée ; dessin de bas en haut.
 - **Tuile libre** : rien au-dessus ET côté gauche ou droit dégagé → **éclairée** ; sinon **assombrie**.
 - Plateaux pensés pour le portrait (≈ 2:1) : plus hauts que larges, 8 à 9 tuiles de large maximum.
-- **Caméra** : après chaque coup, recentrage et zoom animés sur la boîte englobante des tuiles restantes. Zoom manuel à deux doigts ; double appui = retour au cadrage automatique.
+- **Caméra** : après chaque coup, recentrage et zoom animés sur la boîte englobante des tuiles restantes. Zoom manuel à deux doigts ; bouton « Recentrer » pour revenir au cadrage automatique (le double appui retarderait chaque sélection de tuile).
 
 ## Modes de jeu
 - **Paires** : deux tuiles libres identiques disparaissent (fleurs entre elles, saisons entre elles).

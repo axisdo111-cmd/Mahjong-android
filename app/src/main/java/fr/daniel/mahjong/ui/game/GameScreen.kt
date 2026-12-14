@@ -1,5 +1,9 @@
 package fr.daniel.mahjong.ui.game
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,31 +11,50 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import fr.daniel.mahjong.engine.Game
+import fr.daniel.mahjong.engine.GameMode
 import fr.daniel.mahjong.engine.GameStatus
 import fr.daniel.mahjong.ui.theme.Gold
 import fr.daniel.mahjong.ui.theme.Ivory
 import fr.daniel.mahjong.ui.theme.Night
 import fr.daniel.mahjong.ui.theme.NightGlow
 
+private val TimeWarning = Color(0xFFE57373)
+private const val FLIGHT_MS = 230
+
+/** Mémorise la position des cases de la barre (sans provoquer de recomposition). */
+private class BarLayoutHolder {
+    var layout: BarLayout? = null
+}
 
 @Composable
 fun GameScreen(vm: GameViewModel) {
-    val game = vm.game
+    val game = vm.game ?: return
     val version = vm.version
+    val labels = rememberTileLabels()
+    val barHolder = remember { BarLayoutHolder() }
 
     Box(
         Modifier
@@ -39,15 +62,16 @@ fun GameScreen(vm: GameViewModel) {
             .background(Brush.radialGradient(listOf(NightGlow, Night))),
     ) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            InfoBar(vm, version)
+            InfoBar(vm, game, version)
             BoardCanvas(
                 game = game,
                 version = version,
                 hintTiles = vm.hintTiles,
+                labels = labels,
                 onTap = vm::tap,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
-            if (game.noMovesAvailable && game.status == GameStatus.PLAYING) {
+            if (game.mode == GameMode.PAIRS && game.noMovesAvailable && game.status == GameStatus.PLAYING) {
                 Text(
                     "Plus aucune paire possible : remélangez ou annulez.",
                     color = Gold,
@@ -55,34 +79,77 @@ fun GameScreen(vm: GameViewModel) {
                     modifier = Modifier.fillMaxWidth().padding(4.dp),
                 )
             }
-            ActionBar(vm, version)
+            if (game.mode == GameMode.TRIPLE) {
+                val flying = vm.flight
+                ReserveBar(
+                    capacity = game.barCapacity,
+                    faces = vm.displayBar.map { game.faceAt(it) },
+                    hiddenSlot = flying?.let { vm.displayBar.indexOf(it.tile) },
+                    clearing = vm.clearing.map { vm.displayBar.indexOf(it) }.toSet(),
+                    labels = labels,
+                    onLayout = { barHolder.layout = it },
+                    onClearDone = vm::onClearDone,
+                    modifier = Modifier.fillMaxWidth().height(84.dp).padding(horizontal = 8.dp),
+                )
+            }
+            ActionBar(vm, game, version)
         }
 
-        if (game.status != GameStatus.PLAYING) {
-            EndCard(vm, Modifier.align(Alignment.Center))
+        vm.flight?.let { flight ->
+            val target = barHolder.layout?.slot(vm.displayBar.indexOf(flight.tile))
+            FlyingTile(flight, target, labels, onLanded = { vm.onFlightLanded(flight.id) })
+        }
+
+        if (game.status != GameStatus.PLAYING && vm.animationsDone) {
+            EndCard(vm, game, Modifier.align(Alignment.Center))
         }
     }
 }
 
+/** Tuile qui vole du plateau jusqu'à sa case dans la barre. */
 @Composable
-private fun InfoBar(vm: GameViewModel, @Suppress("UNUSED_PARAMETER") version: Int) {
+private fun FlyingTile(flight: Flight, target: Rect?, labels: List<TextLayoutResult>, onLanded: () -> Unit) {
+    val progress = remember(flight.id) { Animatable(0f) }
+    LaunchedEffect(flight.id) {
+        if (target != null) progress.animateTo(1f, tween(FLIGHT_MS, easing = FastOutSlowInEasing))
+        onLanded()
+    }
+    if (target == null) return
+    Canvas(Modifier.fillMaxSize()) {
+        drawTileIn(lerp(flight.from, target, progress.value), labels[flight.face])
+    }
+}
+
+@Composable
+private fun InfoBar(vm: GameViewModel, game: Game, @Suppress("UNUSED_PARAMETER") version: Int) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(vm.layoutName(), color = Ivory, style = MaterialTheme.typography.titleMedium)
-        Text("${vm.game.remainingTiles} tuiles", color = Ivory)
-        if (vm.game.config.showChrono) {
-            Text(formatTime(vm.elapsedSeconds), color = Ivory, style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = vm::showSetup) { Text("Menu", color = Gold) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(vm.layoutName(), color = Ivory, style = MaterialTheme.typography.titleMedium)
+            Text("${game.remainingTiles} tuiles", color = Ivory, style = MaterialTheme.typography.bodySmall)
         }
-        TextButton(onClick = vm::newGame) { Text("Nouvelle", color = Gold) }
+        Column(horizontalAlignment = Alignment.End) {
+            if (game.config.showChrono) {
+                Text(formatTime(vm.elapsedSeconds), color = Ivory, style = MaterialTheme.typography.titleMedium)
+            }
+            game.timeLimitMs?.let { limit ->
+                val left = maxOf(0L, limit / 1000 - vm.elapsedSeconds)
+                Text(
+                    "Reste ${formatTime(left)}",
+                    color = if (left <= 30) TimeWarning else Gold,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun ActionBar(vm: GameViewModel, @Suppress("UNUSED_PARAMETER") version: Int) {
-    val game = vm.game
+private fun ActionBar(vm: GameViewModel, game: Game, @Suppress("UNUSED_PARAMETER") version: Int) {
     Row(
         Modifier.fillMaxWidth().padding(8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -101,8 +168,8 @@ private fun ActionBar(vm: GameViewModel, @Suppress("UNUSED_PARAMETER") version: 
 }
 
 @Composable
-private fun EndCard(vm: GameViewModel, modifier: Modifier) {
-    val title = when (vm.game.status) {
+private fun EndCard(vm: GameViewModel, game: Game, modifier: Modifier) {
+    val title = when (game.status) {
         GameStatus.WON -> "Bravo !"
         GameStatus.LOST_TIME -> "Temps écoulé"
         GameStatus.LOST_BAR_FULL -> "Barre pleine"
@@ -110,14 +177,22 @@ private fun EndCard(vm: GameViewModel, modifier: Modifier) {
         GameStatus.PLAYING -> return
     }
     Card(modifier.padding(32.dp)) {
-        Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(title, style = MaterialTheme.typography.headlineMedium)
-            Text("Temps : ${formatTime(vm.elapsedSeconds)}", Modifier.padding(vertical = 12.dp))
-            Button(onClick = vm::newGame) { Text("Nouvelle partie") }
+            Text("Temps : ${formatTime(vm.elapsedSeconds)}")
+            if (game.canUndo) {
+                OutlinedButton(onClick = vm::undo) { Text("Annuler le dernier coup") }
+            }
+            Button(onClick = vm::startGame) { Text("Rejouer") }
+            TextButton(onClick = vm::showSetup) { Text("Menu") }
         }
     }
 }
 
 private fun counter(left: Int?): String = if (left == null) "" else " ($left)"
 
-private fun formatTime(seconds: Long): String = "%02d:%02d".format(seconds / 60, seconds % 60)
+fun formatTime(seconds: Long): String = "%02d:%02d".format(seconds / 60, seconds % 60)
