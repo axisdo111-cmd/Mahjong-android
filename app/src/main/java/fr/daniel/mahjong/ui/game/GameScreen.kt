@@ -19,13 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.daniel.mahjong.engine.GameStatus
+import fr.daniel.mahjong.ui.theme.Gold
+import fr.daniel.mahjong.ui.theme.Ivory
+import fr.daniel.mahjong.ui.theme.Night
+import fr.daniel.mahjong.ui.theme.NightGlow
 
-private val FeltTop = Color(0xFF1B5E45)
-private val FeltBottom = Color(0xFF0B2E22)
 
 @Composable
 fun GameScreen(vm: GameViewModel) {
@@ -35,7 +36,7 @@ fun GameScreen(vm: GameViewModel) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(FeltTop, FeltBottom))),
+            .background(Brush.radialGradient(listOf(NightGlow, Night))),
     ) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             InfoBar(vm, version)
@@ -49,7 +50,7 @@ fun GameScreen(vm: GameViewModel) {
             if (game.noMovesAvailable && game.status == GameStatus.PLAYING) {
                 Text(
                     "Plus aucune paire possible : remélangez ou annulez.",
-                    color = Color(0xFFFFE082),
+                    color = Gold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(4.dp),
                 )
@@ -70,12 +71,12 @@ private fun InfoBar(vm: GameViewModel, @Suppress("UNUSED_PARAMETER") version: In
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(vm.layoutName(), color = Color.White, style = MaterialTheme.typography.titleMedium)
-        Text("${vm.game.remainingTiles} tuiles", color = Color.White)
+        Text(vm.layoutName(), color = Ivory, style = MaterialTheme.typography.titleMedium)
+        Text("${vm.game.remainingTiles} tuiles", color = Ivory)
         if (vm.game.config.showChrono) {
-            Text(formatTime(vm.elapsedSeconds), color = Color.White, style = MaterialTheme.typography.titleMedium)
+            Text(formatTime(vm.elapsedSeconds), color = Ivory, style = MaterialTheme.typography.titleMedium)
         }
-        TextButton(onClick = vm::newGame) { Text("Nouvelle", color = Color(0xFFFFE082)) }
+        TextButton(onClick = vm::newGame) { Text("Nouvelle", color = Gold) }
     }
 }
 

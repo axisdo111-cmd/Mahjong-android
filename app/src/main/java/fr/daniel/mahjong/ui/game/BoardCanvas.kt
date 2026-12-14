@@ -39,15 +39,22 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import fr.daniel.mahjong.engine.Game
 import fr.daniel.mahjong.engine.TileFaces
+import fr.daniel.mahjong.ui.theme.Gold
+import fr.daniel.mahjong.ui.theme.GoldBright
+import fr.daniel.mahjong.ui.theme.Ivory
+import fr.daniel.mahjong.ui.theme.Jade
+import fr.daniel.mahjong.ui.theme.JadeLight
+import fr.daniel.mahjong.ui.theme.Night
 import kotlinx.coroutines.launch
 
-private val TileFaceColor = Color(0xFFF7F0DC)
-private val TileSideColor = Color(0xFFC9B48A)
-private val TileEdgeColor = Color(0xFF8C7A55)
-private val ShadowColor = Color.Black.copy(alpha = 0.28f)
-private val BlockedOverlay = Color.Black.copy(alpha = 0.45f)
-private val SelectedColor = Color(0xFFFFC107)
-private val HintColor = Color(0xFF00E5FF)
+// Tuiles aux couleurs du logo : corps jade, filet or, face ivoire.
+private val TileFaceColor = Ivory
+private val TileSideColor = Jade
+private val TileEdgeColor = Gold
+private val ShadowColor = Color.Black.copy(alpha = 0.35f)
+private val BlockedOverlay = Night.copy(alpha = 0.55f)
+private val SelectedColor = GoldBright
+private val HintColor = JadeLight
 
 private const val CAMERA_MS = 600
 private const val MAX_USER_ZOOM = 4f
