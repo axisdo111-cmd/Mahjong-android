@@ -1,0 +1,54 @@
+{
+  "style": "illustration",
+  "badge": true,
+  "colors": {
+    "face": "#F3EBD9",
+    "side": "#369374",
+    "edge": "#D9B36F"
+  },
+  "name": "Ivoire",
+  "redressement": true,
+  "rognage": 0.03,
+  "coins": {
+    "dragon_white": [
+      [
+        910,
+        280
+      ],
+      [
+        1784,
+        670
+      ],
+      [
+        1130,
+        1550
+      ],
+      [
+        270,
+        1200
+      ]
+    ],
+    "season_4": [
+      [
+        940,
+        270
+      ],
+      [
+        1780,
+        630
+      ],
+      [
+        1180,
+        1540
+      ],
+      [
+        260,
+        1180
+      ]
+    ]
+  },
+  "marge_cadre": 0.035,
+  "marges": {
+    "season_4": 0.0
+  }
+}
