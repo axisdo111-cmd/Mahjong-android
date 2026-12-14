@@ -21,9 +21,9 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.IntSize
 import fr.daniel.mahjong.engine.Game
+import fr.daniel.mahjong.ui.tiles.TileTheme
 import kotlinx.coroutines.launch
 
 private const val CAMERA_MS = 600
@@ -59,7 +59,7 @@ fun BoardCanvas(
     game: Game,
     version: Int,
     hintTiles: List<Int>,
-    labels: List<TextLayoutResult>,
+    theme: TileTheme,
     view: BoardView,
     onTap: (Int, Rect) -> Unit,
     modifier: Modifier = Modifier,
@@ -137,7 +137,7 @@ fun BoardCanvas(
             for (i in geometry.drawOrder) {
                 if (!game.isPresent(i)) continue
                 drawTile(
-                    geometry.face(i), geometry.body(i), labels[game.faceAt(i)],
+                    geometry.face(i), geometry.body(i), game.faceAt(i), theme,
                     free = free[i], selected = game.selected == i, hinted = i in hintTiles,
                 )
             }

@@ -18,11 +18,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.IntSize
 import fr.daniel.mahjong.ui.theme.Gold
 import fr.daniel.mahjong.ui.theme.Night
 import fr.daniel.mahjong.ui.theme.Slate
+import fr.daniel.mahjong.ui.tiles.TileTheme
 
 private val DangerColor = Color(0xFFE57373)
 private const val CLEAR_MS = 220
@@ -55,7 +55,7 @@ fun ReserveBar(
     faces: List<Int>,
     hiddenSlot: Int?,
     clearing: Set<Int>,
-    labels: List<TextLayoutResult>,
+    theme: TileTheme,
     onLayout: (BarLayout) -> Unit,
     onClearDone: () -> Unit,
     modifier: Modifier = Modifier,
@@ -89,7 +89,7 @@ fun ReserveBar(
         faces.forEachIndexed { i, face ->
             if (i == hiddenSlot || i >= slots.size) return@forEachIndexed
             val scale = if (i in clearing) vanish.value else 1f
-            if (scale > 0f) drawTileIn(slots[i], labels[face], scale)
+            if (scale > 0f) drawTileIn(slots[i], face, theme, scale)
         }
         if (clearing.isNotEmpty()) {
             // Éclat doré sur le groupe qui disparaît.

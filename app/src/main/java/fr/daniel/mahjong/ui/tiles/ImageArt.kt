@@ -1,0 +1,78 @@
+package fr.daniel.mahjong.ui.tiles
+
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.IntSize
+import fr.daniel.mahjong.engine.Suit
+import fr.daniel.mahjong.engine.TileFaces
+import fr.daniel.mahjong.ui.game.WorldRect
+import fr.daniel.mahjong.ui.theme.Ivory
+
+/** Marge entre le bord de la face et l'image (coordonnées « monde »). */
+private const val IMAGE_INSET = 6f
+
+/**
+ * Thème importé : une image par face, encadrée dans la face ivoire. Avec [badge], une pastille
+ * (symbole de la famille + numéro) aide à distinguer les Cercles, Bambous et Caractères, et une
+ * icône rappelle que les fleurs (et les saisons) s'associent entre elles.
+ */
+class ImageArt(
+    private val bitmaps: List<ImageBitmap>,
+    private val badge: Boolean,
+    private val badgeNumbers: Map<Suit, List<TextLayoutResult>>,
+) : TileArt {
+
+    override fun DrawScope.drawFace(face: Int, area: WorldRect) {
+        val image = bitmaps[face]
+        val w = area.width - 2 * IMAGE_INSET
+        val h = area.height - 2 * IMAGE_INSET
+        withTransform({
+            translate(area.left + IMAGE_INSET, area.top + IMAGE_INSET)
+            scale(w / image.width, h / image.height, pivot = Offset.Zero)
+        }) {
+            drawImage(
+                image,
+                dstSize = IntSize(image.width, image.height),
+                filterQuality = FilterQuality.Medium,
+            )
+        }
+        if (badge) drawBadge(face, area)
+    }
+
+    private fun DrawScope.drawBadge(face: Int, area: WorldRect) {
+        val suit = TileFaces.suit(face)
+        val numbers = badgeNumbers[suit]
+        val color = when (suit) {
+            Suit.DOTS -> TileBlue
+            Suit.BAMBOO -> TileGreen
+            Suit.CHARACTERS -> TileRed
+            Suit.FLOWER, Suit.SEASON -> TileInk
+            Suit.WIND, Suit.DRAGON -> return
+        }
+        val topLeft = Offset(area.left + 3f, area.top + 3f)
+        val size = Size(if (numbers != null) 40f else 26f, 26f)
+        drawRoundRect(Ivory.copy(alpha = 0.93f), topLeft, size, CornerRadius(7f))
+        drawRoundRect(color, topLeft, size, CornerRadius(7f), style = Stroke(1.5f))
+
+        val iconCenter = Offset(topLeft.x + 13f, topLeft.y + 13f)
+        when (suit) {
+            Suit.DOTS -> drawCoin(iconCenter.x, iconCenter.y, 8f, color)
+            Suit.BAMBOO -> drawStick(iconCenter.x, iconCenter.y, 19f, 5f, color)
+            Suit.CHARACTERS -> drawRoundRect(color, Offset(iconCenter.x - 6f, iconCenter.y - 7f), Size(12f, 14f), CornerRadius(2f))
+            Suit.FLOWER -> drawFlowerSymbol(1, iconCenter.x, iconCenter.y - 2f, 14f)
+            Suit.SEASON -> drawSeasonSymbol(2, iconCenter.x, iconCenter.y, 12f)
+            else -> Unit
+        }
+        numbers?.get(TileFaces.rank(face) - 1)?.let { text ->
+            drawText(text, topLeft = Offset(topLeft.x + 26f, topLeft.y + 13f - text.size.height / 2f))
+        }
+    }
+}

@@ -1,7 +1,5 @@
 package fr.daniel.mahjong.ui.game
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -10,25 +8,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import fr.daniel.mahjong.engine.TileFaces
-import fr.daniel.mahjong.ui.theme.Gold
 import fr.daniel.mahjong.ui.theme.GoldBright
-import fr.daniel.mahjong.ui.theme.Ivory
-import fr.daniel.mahjong.ui.theme.Jade
+import fr.daniel.mahjong.ui.tiles.TileTheme
 import fr.daniel.mahjong.ui.theme.JadeLight
 import fr.daniel.mahjong.ui.theme.Night
 
-// Tuiles aux couleurs du logo : corps jade, filet or, face ivoire.
-private val TileFaceColor = Ivory
-private val TileSideColor = Jade
-private val TileEdgeColor = Gold
 private val ShadowColor = Color.Black.copy(alpha = 0.35f)
 private val BlockedOverlay = Night.copy(alpha = 0.55f)
 private val SelectedColor = GoldBright
@@ -44,29 +28,12 @@ object TileSize {
     const val BODY_HEIGHT = HEIGHT + THICKNESS
 }
 
-/** Étiquettes provisoires des 42 faces, mesurées une fois pour une tuile de taille « monde ». */
-@Composable
-fun rememberTileLabels(): List<TextLayoutResult> {
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
-    return remember(textMeasurer, density) {
-        val style = TextStyle(
-            fontSize = with(density) { 40f.toSp() },
-            lineHeight = with(density) { 46f.toSp() },
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        List(TileFaces.FACE_COUNT) { face ->
-            textMeasurer.measure(ProvisionalFaces.label(face), style.copy(color = ProvisionalFaces.color(face)))
-        }
-    }
-}
-
 /** Dessine une tuile en coordonnées « monde ». */
 fun DrawScope.drawTile(
     face: WorldRect,
     body: WorldRect,
-    label: TextLayoutResult,
+    faceId: Int,
+    theme: TileTheme,
     free: Boolean = true,
     selected: Boolean = false,
     hinted: Boolean = false,
@@ -79,13 +46,10 @@ fun DrawScope.drawTile(
 
     // Ombre portée, épaisseur, puis face.
     drawRoundRect(ShadowColor, bodyTopLeft + Offset(7f, 7f), bodySize, radius)
-    drawRoundRect(TileSideColor, bodyTopLeft, bodySize, radius)
-    drawRoundRect(TileFaceColor, faceTopLeft, faceSize, radius)
-    drawRoundRect(TileEdgeColor, faceTopLeft, faceSize, radius, style = Stroke(2f))
-    drawText(
-        label,
-        topLeft = Offset(face.centerX - label.size.width / 2f, face.centerY - label.size.height / 2f),
-    )
+    drawRoundRect(theme.palette.side, bodyTopLeft, bodySize, radius)
+    drawRoundRect(theme.palette.face, faceTopLeft, faceSize, radius)
+    with(theme.art) { drawFace(faceId, face) }
+    drawRoundRect(theme.palette.edge, faceTopLeft, faceSize, radius, style = Stroke(2f))
 
     when {
         !free -> drawRoundRect(BlockedOverlay, bodyTopLeft, bodySize, radius)
@@ -98,7 +62,7 @@ fun DrawScope.drawTile(
 }
 
 /** Dessine une tuile libre qui remplit le rectangle d'écran [rect] (épaisseur comprise). */
-fun DrawScope.drawTileIn(rect: Rect, label: TextLayoutResult, scale: Float = 1f) {
+fun DrawScope.drawTileIn(rect: Rect, faceId: Int, theme: TileTheme, scale: Float = 1f) {
     val s = rect.width / TileSize.BODY_WIDTH * scale
     withTransform({
         translate(rect.center.x - TileSize.BODY_WIDTH * s / 2, rect.center.y - TileSize.BODY_HEIGHT * s / 2)
@@ -107,7 +71,8 @@ fun DrawScope.drawTileIn(rect: Rect, label: TextLayoutResult, scale: Float = 1f)
         drawTile(
             WorldRect(0f, 0f, TileSize.WIDTH, TileSize.HEIGHT),
             WorldRect(0f, 0f, TileSize.BODY_WIDTH, TileSize.BODY_HEIGHT),
-            label,
+            faceId,
+            theme,
         )
     }
 }

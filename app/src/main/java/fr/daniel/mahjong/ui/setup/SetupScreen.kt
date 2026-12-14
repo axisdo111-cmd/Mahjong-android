@@ -1,8 +1,10 @@
 package fr.daniel.mahjong.ui.setup
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -27,22 +30,31 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import fr.daniel.mahjong.R
 import fr.daniel.mahjong.engine.Difficulty
 import fr.daniel.mahjong.engine.GameMode
+import fr.daniel.mahjong.engine.Suit
+import fr.daniel.mahjong.engine.TileFaces
 import fr.daniel.mahjong.ui.game.GameViewModel
+import fr.daniel.mahjong.ui.game.TileSize
+import fr.daniel.mahjong.ui.game.drawTileIn
 import fr.daniel.mahjong.ui.game.formatTime
 import fr.daniel.mahjong.ui.theme.Gold
 import fr.daniel.mahjong.ui.theme.Ivory
 import fr.daniel.mahjong.ui.theme.IvoryShade
 import fr.daniel.mahjong.ui.theme.Night
 import fr.daniel.mahjong.ui.theme.NightGlow
+import fr.daniel.mahjong.ui.tiles.rememberTileTheme
 
 private fun Difficulty.label() = when (this) {
     Difficulty.FACILE -> "Facile"
@@ -83,7 +95,11 @@ fun SetupScreen(vm: GameViewModel) {
             modifier = Modifier.size(150.dp).clip(RoundedCornerShape(28.dp)),
         )
         Text("Mahjong", style = MaterialTheme.typography.headlineLarge, color = Gold)
-        Button(onClick = vm::startGame, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        Button(
+            onClick = vm::startGame,
+            enabled = !vm.themeLoading,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) {
             Text("Jouer", style = MaterialTheme.typography.titleMedium)
         }
         if (vm.canResume) {
@@ -136,6 +152,18 @@ fun SetupScreen(vm: GameViewModel) {
             )
         }
 
+        Section("Thème des tuiles")
+        LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(vm.themes, key = { it.id }) { theme ->
+                FilterChip(
+                    selected = settings.themeId == theme.id,
+                    onClick = { vm.selectTheme(theme.id) },
+                    label = { Text(theme.name) },
+                )
+            }
+        }
+        ThemePreview(vm)
+
         Section("Plateau")
         LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
@@ -154,6 +182,34 @@ fun SetupScreen(vm: GameViewModel) {
             }
         }
 
+    }
+}
+
+/** Quelques tuiles dessinées avec le thème choisi. */
+@Composable
+private fun ThemePreview(vm: GameViewModel) {
+    val theme = rememberTileTheme(vm.themeData)
+    val faces = remember {
+        listOf(
+            TileFaces.face(Suit.DOTS, 5), TileFaces.face(Suit.BAMBOO, 1), TileFaces.face(Suit.CHARACTERS, 3),
+            TileFaces.face(Suit.WIND, 1), TileFaces.face(Suit.DRAGON, 1), TileFaces.face(Suit.FLOWER, 2),
+        )
+    }
+    Box(Modifier.fillMaxWidth().height(86.dp), contentAlignment = Alignment.Center) {
+        if (vm.themeLoading) {
+            CircularProgressIndicator(color = Gold)
+        } else {
+            Canvas(Modifier.fillMaxSize()) {
+                val h = size.height
+                val w = h * TileSize.BODY_WIDTH / TileSize.BODY_HEIGHT
+                val gap = w * 0.12f
+                val total = faces.size * w + (faces.size - 1) * gap
+                val left = (size.width - total) / 2
+                faces.forEachIndexed { i, face ->
+                    drawTileIn(Rect(Offset(left + i * (w + gap), 0f), Size(w, h)), face, theme)
+                }
+            }
+        }
     }
 }
 

@@ -19,10 +19,15 @@ import fr.daniel.mahjong.engine.GameStatus
 import fr.daniel.mahjong.engine.TapResult
 import fr.daniel.mahjong.engine.TileFaces
 import fr.daniel.mahjong.layouts.LayoutRepository
+import fr.daniel.mahjong.ui.tiles.ThemeChoice
+import fr.daniel.mahjong.ui.tiles.ThemeData
+import fr.daniel.mahjong.ui.tiles.ThemeRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 enum class Screen { SETUP, GAME }
@@ -34,6 +39,7 @@ data class GameSettings(
     val showChrono: Boolean = true,
     val timeLimit: Boolean = false,
     val layoutId: String? = null,
+    val themeId: String = ThemeRepository.CLASSIC_ID,
 )
 
 data class LayoutChoice(val id: String, val name: String, val tileCount: Int)
@@ -47,6 +53,16 @@ data class Flight(val id: Int, val tile: Int, val face: Int, val from: Rect)
  */
 class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = LayoutRepository(app.assets)
+    private val themeRepository = ThemeRepository(app.assets)
+
+    val themes: List<ThemeChoice> get() = themeRepository.choices
+
+    /** Thème affiché ; les images d'un thème importé se chargent en arrière-plan. */
+    var themeData: ThemeData by mutableStateOf(ThemeData.Classic)
+        private set
+
+    var themeLoading by mutableStateOf(false)
+        private set
 
     val layouts: List<LayoutChoice> by lazy {
         repository.ids.map { id ->
@@ -97,6 +113,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateSettings(newSettings: GameSettings) {
         settings = newSettings
+    }
+
+    fun selectTheme(id: String) {
+        settings = settings.copy(themeId = id)
+        if (themeData.id == id) return
+        themeLoading = true
+        viewModelScope.launch {
+            val data = withContext(Dispatchers.IO) { runCatching { themeRepository.load(id) }.getOrNull() }
+            // Ignore un chargement devenu inutile (autre thème choisi entre-temps).
+            if (data != null && settings.themeId == id) themeData = data
+            if (settings.themeId == id) themeLoading = false
+        }
     }
 
     fun startGame() {

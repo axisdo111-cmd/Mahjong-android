@@ -31,7 +31,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,6 +41,8 @@ import fr.daniel.mahjong.ui.theme.Gold
 import fr.daniel.mahjong.ui.theme.Ivory
 import fr.daniel.mahjong.ui.theme.Night
 import fr.daniel.mahjong.ui.theme.NightGlow
+import fr.daniel.mahjong.ui.tiles.TileTheme
+import fr.daniel.mahjong.ui.tiles.rememberTileTheme
 
 private val TimeWarning = Color(0xFFE57373)
 private const val FLIGHT_MS = 230
@@ -56,7 +57,7 @@ private class BarLayoutHolder {
 fun GameScreen(vm: GameViewModel) {
     val game = vm.game ?: return
     val version = vm.version
-    val labels = rememberTileLabels()
+    val theme = rememberTileTheme(vm.themeData)
     val barHolder = remember { BarLayoutHolder() }
     val boardView = remember(game) { BoardView() }
 
@@ -71,7 +72,7 @@ fun GameScreen(vm: GameViewModel) {
                 game = game,
                 version = version,
                 hintTiles = vm.hintTiles,
-                labels = labels,
+                theme = theme,
                 view = boardView,
                 onTap = vm::tap,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -91,7 +92,7 @@ fun GameScreen(vm: GameViewModel) {
                     faces = vm.displayBar.map { game.faceAt(it) },
                     hiddenSlot = flying?.let { vm.displayBar.indexOf(it.tile) },
                     clearing = vm.clearing.map { vm.displayBar.indexOf(it) }.toSet(),
-                    labels = labels,
+                    theme = theme,
                     onLayout = { barHolder.layout = it },
                     onClearDone = vm::onClearDone,
                     modifier = Modifier.fillMaxWidth().height(84.dp).padding(horizontal = 8.dp),
@@ -102,7 +103,7 @@ fun GameScreen(vm: GameViewModel) {
 
         vm.flight?.let { flight ->
             val target = barHolder.layout?.slot(vm.displayBar.indexOf(flight.tile))
-            FlyingTile(flight, target, labels, onLanded = { vm.onFlightLanded(flight.id) })
+            FlyingTile(flight, target, theme, onLanded = { vm.onFlightLanded(flight.id) })
         }
 
         if (game.status != GameStatus.PLAYING && vm.animationsDone) {
@@ -113,7 +114,7 @@ fun GameScreen(vm: GameViewModel) {
 
 /** Tuile qui vole du plateau jusqu'à sa case dans la barre. */
 @Composable
-private fun FlyingTile(flight: Flight, target: Rect?, labels: List<TextLayoutResult>, onLanded: () -> Unit) {
+private fun FlyingTile(flight: Flight, target: Rect?, theme: TileTheme, onLanded: () -> Unit) {
     val progress = remember(flight.id) { Animatable(0f) }
     LaunchedEffect(flight.id) {
         if (target != null) progress.animateTo(1f, tween(FLIGHT_MS, easing = FastOutSlowInEasing))
@@ -121,7 +122,7 @@ private fun FlyingTile(flight: Flight, target: Rect?, labels: List<TextLayoutRes
     }
     if (target == null) return
     Canvas(Modifier.fillMaxSize()) {
-        drawTileIn(lerp(flight.from, target, progress.value), labels[flight.face])
+        drawTileIn(lerp(flight.from, target, progress.value), flight.face, theme)
     }
 }
 

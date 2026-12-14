@@ -59,6 +59,13 @@ Options indépendantes avant chaque partie : **chrono affiché** (oui/non) et **
 - Sons CC0 (Kenney.nl). Écran « Licences » pour les bibliothèques (Apache 2.0).
 - Les images du dossier `Docs/` (non suivi par git) servent **uniquement de référence visuelle** : elles ne sont pas libres de droits et ne doivent jamais être intégrées à l'appli.
 
+## Thèmes de tuiles
+- **Classique** (par défaut) : symboles traditionnels dessinés par le code, caractères en Noto Serif CJK (sous-ensemble, licence OFL jointe dans `assets/licenses/`).
+- **Thèmes importés** : un dossier `app/src/main/assets/themes/<id>/` contenant `theme.json` et 42 images WebP (`dots_1` … `season_4`).
+- Import : `python3 tools/import_theme.py <dossier_source> <id> "<Nom>"` — accepte les noms français (Cercle1, VentdelEst, DragonFeu, Saison-Eté…), recadre au format de la face (zone sombre et détaillée pour les images en paysage), compresse.
+- `theme.json` : `name`, `style` (`illustration` ou `symbole`), `badge` (pastille numéro + famille sur Cercles, Bambous, Caractères ; icône sur Fleurs et Saisons), `colors` (`face`, `side`, `edge`), `cadrage` (corrections manuelles du recadrage, 0 = gauche, 1 = droite).
+- Thème simplifié possible avec 36 images (une seule Fleur, une seule Saison).
+
 ## Écrans
 1. Accueil : Continuer, Nouvelle partie, Défi du jour, Plateaux, Statistiques, Réglages.
 2. Choix du plateau : vignettes, filtre par taille, meilleur temps et étoiles.
