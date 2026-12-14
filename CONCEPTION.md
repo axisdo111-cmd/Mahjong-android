@@ -42,7 +42,7 @@ Options indépendantes avant chaque partie : **chrono affiché** (oui/non) et **
 - Annuler, indice (montre une paire / un coup possible).
 - **Défi du jour** : même plateau et même mélange pour une date donnée (graine = date + mode), difficulté Normal, sans temps limite. Mode Paires ou Triple au choix.
 - **Étoiles** par plateau et par mode : ★ victoire, ★ sans aide (indice, remélange, annulation), ★ en moins de 5 s par tuile. Meilleur temps conservé.
-- Progression qui débloque les plateaux : reportée à l'étape 6 (quand il y aura assez de plateaux).
+- Pas de déblocage : tous les plateaux sont ouverts dès le départ (choix du 15/12/2026).
 - Sauvegarde automatique (passage en arrière-plan, retour au menu) et reprise de la partie en cours ; l'historique d'annulation n'est pas conservé. Au retour dans l'appli, la partie est en pause (plateau caché).
 - Une partie abandonnée après au moins un coup (nouvelle partie lancée) compte comme perdue.
 - Mode **fort contraste** (accessibilité).
@@ -51,7 +51,9 @@ Options indépendantes avant chaque partie : **chrono affiché** (oui/non) et **
 
 ## Plateaux (100 et plus)
 - Format texte compact (une grille par couche) dans `assets/layouts/`.
-- Sources : formes dessinées à la main (pyramide, tour, pagode, papillon, cœur, flèche…), **générateur** (symétries, empilements, variantes), **éditeur intégré** en version debug.
+- Sources : formes dessinées à la main (`pagode.txt`) et **générateur** `python3 tools/generate_layouts.py [--planche fichier.png]` : 23 formes (losange, cœur, lanterne, pont, temple, vague…), base droite ou en quinconce, empilements en retrait (pyramide), décalés d'une demi-tuile ou en tours ; total ramené à un multiple de 6 par retraits symétriques au sommet ; jeu à vide simulé dans les deux modes ; noms évocateurs. Les fichiers générés commencent par « # Généré » et sont remplacés à chaque exécution ; les autres ne sont jamais touchés.
+- **Éditeur intégré** (version debug) : reporté, après les plateaux.
+- 139 plateaux livrés (50 petits, 63 moyens, 26 grands).
 - Catégories : petits (36–72 tuiles), moyens (78–120), grands (126–144).
 - Plateaux originaux : aucune copie case par case d'un plateau de jeu commercial.
 
