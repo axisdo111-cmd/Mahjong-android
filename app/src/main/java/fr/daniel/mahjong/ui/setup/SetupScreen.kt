@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -84,6 +83,14 @@ fun SetupScreen(vm: GameViewModel) {
             modifier = Modifier.size(150.dp).clip(RoundedCornerShape(28.dp)),
         )
         Text("Mahjong", style = MaterialTheme.typography.headlineLarge, color = Gold)
+        Button(onClick = vm::startGame, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text("Jouer", style = MaterialTheme.typography.titleMedium)
+        }
+        if (vm.canResume) {
+            OutlinedButton(onClick = vm::resumeGame, modifier = Modifier.fillMaxWidth()) {
+                Text("Reprendre la partie en cours")
+            }
+        }
 
         Section("Mode de jeu")
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -147,15 +154,6 @@ fun SetupScreen(vm: GameViewModel) {
             }
         }
 
-        Spacer(Modifier.height(4.dp))
-        Button(onClick = vm::startGame, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text("Jouer", style = MaterialTheme.typography.titleMedium)
-        }
-        if (vm.canResume) {
-            OutlinedButton(onClick = vm::resumeGame, modifier = Modifier.fillMaxWidth()) {
-                Text("Reprendre la partie en cours")
-            }
-        }
     }
 }
 
