@@ -55,3 +55,10 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+// Les tests lisent les plateaux et les thèmes directement dans les assets :
+// Gradle doit les relancer quand ces fichiers changent.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/assets")
+        .withPropertyName("assets")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

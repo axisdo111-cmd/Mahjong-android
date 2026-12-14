@@ -17,3 +17,6 @@ local.properties
 
 # Images de référence non libres de droits
 Docs/
+
+# Cache Python des outils
+__pycache__/
