@@ -37,6 +37,8 @@ data class GameConfig(
     val showChrono: Boolean,
     val timeLimit: Boolean,
     val seed: Long,
+    /** Date du défi du jour (AAAA-MM-JJ), ou null pour une partie libre. */
+    val daily: String? = null,
 )
 
 @Serializable

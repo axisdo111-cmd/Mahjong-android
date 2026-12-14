@@ -5,7 +5,7 @@ Cible : Samsung Galaxy S23 Ultra, **portrait uniquement**, langue **français**,
 ## Technique
 - Kotlin + Jetpack Compose ; plateau, barre et animations dessinés dans un `Canvas`.
 - minSdk 26, targetSdk = dernière version installée.
-- Persistance : DataStore + kotlinx.serialization (JSON) pour partie en cours, statistiques, réglages. Pas de base de données.
+- Persistance : fichiers JSON (kotlinx.serialization, écriture atomique) dans le stockage privé : `partie.json`, `statistiques.json`, `reglages.json`. Pas de base de données.
 - Un seul module, paquets : `engine` (règles, sans UI, testé), `layouts` (plateaux), `ui` (écrans).
 
 ## Plateau et tuiles
@@ -40,12 +40,14 @@ Options indépendantes avant chaque partie : **chrono affiché** (oui/non) et **
 
 ## Fonctions de confort (version 1)
 - Annuler, indice (montre une paire / un coup possible).
-- **Défi du jour** : même plateau et même mélange pour une date donnée (graine = date).
-- Étoiles / score par plateau, progression qui débloque les plateaux.
-- Sauvegarde automatique et reprise de la partie en cours.
+- **Défi du jour** : même plateau et même mélange pour une date donnée (graine = date + mode), difficulté Normal, sans temps limite. Mode Paires ou Triple au choix.
+- **Étoiles** par plateau et par mode : ★ victoire, ★ sans aide (indice, remélange, annulation), ★ en moins de 5 s par tuile. Meilleur temps conservé.
+- Progression qui débloque les plateaux : reportée à l'étape 6 (quand il y aura assez de plateaux).
+- Sauvegarde automatique (passage en arrière-plan, retour au menu) et reprise de la partie en cours ; l'historique d'annulation n'est pas conservé. Au retour dans l'appli, la partie est en pause (plateau caché).
+- Une partie abandonnée après au moins un coup (nouvelle partie lancée) compte comme perdue.
 - Mode **fort contraste** (accessibilité).
 - Vibrations et sons courts, désactivables.
-- Statistiques : temps, victoires, séries.
+- Statistiques par mode : parties, victoires, séries, temps moyen ; défis réussis et série de jours ; records par plateau ; remise à zéro.
 
 ## Plateaux (100 et plus)
 - Format texte compact (une grille par couche) dans `assets/layouts/`.
@@ -67,12 +69,13 @@ Options indépendantes avant chaque partie : **chrono affiché** (oui/non) et **
 - Thème simplifié possible avec 36 images (une seule Fleur, une seule Saison).
 
 ## Écrans
-1. Accueil : Continuer, Nouvelle partie, Défi du jour, Plateaux, Statistiques, Réglages.
+1. Accueil : Continuer, Nouvelle partie, Défi du jour (choix Paires / Triple), Plateaux, Statistiques, Réglages.
 2. Choix du plateau : vignettes, filtre par taille, meilleur temps et étoiles.
-3. Réglages de partie : mode, difficulté, chrono, temps limite.
-4. Jeu : plateau, barre de réserve (triple), Annuler, Indice, Remélanger, Pause.
-5. Fin de partie : temps, étoiles, Rejouer, Suivant.
-6. Statistiques, Réglages (sons, vibrations, thème, fort contraste).
+3. Nouvelle partie : plateau (Surprise ou choisi), mode, difficulté, chrono, temps limite.
+4. Jeu : Pause (plateau caché ; Reprendre ou Menu), plateau, barre de réserve (triple), Annuler, Indice, Remélanger.
+5. Fin de partie : temps, étoiles, record, Rejouer (même plateau), Suivant (plateau suivant), Menu.
+6. Statistiques ; Réglages (thème des tuiles, licences ; sons, vibrations, fort contraste à l'étape 7).
+- Bouton Retour d'Android : écran précédent ; depuis le jeu, retour à l'accueil (partie sauvegardée).
 
 ## Hors version 1
 Thèmes supplémentaires, publication Play Store, publicités, sauvegarde en ligne.

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import fr.daniel.mahjong.engine.Game
 import fr.daniel.mahjong.engine.GameMode
 import fr.daniel.mahjong.engine.GameStatus
+import fr.daniel.mahjong.ui.common.starsText
 import fr.daniel.mahjong.ui.theme.Gold
 import fr.daniel.mahjong.ui.theme.Ivory
 import fr.daniel.mahjong.ui.theme.Night
@@ -68,7 +69,9 @@ fun GameScreen(vm: GameViewModel) {
     ) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             InfoBar(vm, game, boardView, version)
-            BoardCanvas(
+            if (vm.paused) {
+                PausePanel(vm, Modifier.weight(1f).fillMaxWidth())
+            } else BoardCanvas(
                 game = game,
                 version = version,
                 hintTiles = vm.hintTiles,
@@ -85,7 +88,7 @@ fun GameScreen(vm: GameViewModel) {
                     modifier = Modifier.fillMaxWidth().padding(4.dp),
                 )
             }
-            if (game.mode == GameMode.TRIPLE) {
+            if (game.mode == GameMode.TRIPLE && !vm.paused) {
                 val flying = vm.flight
                 ReserveBar(
                     capacity = game.barCapacity,
@@ -98,7 +101,7 @@ fun GameScreen(vm: GameViewModel) {
                     modifier = Modifier.fillMaxWidth().height(84.dp).padding(horizontal = 8.dp),
                 )
             }
-            ActionBar(vm, game, version)
+            if (!vm.paused) ActionBar(vm, game, version)
         }
 
         vm.flight?.let { flight ->
@@ -139,8 +142,12 @@ private fun InfoBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = vm::showSetup, contentPadding = CompactPadding) { Text("Menu", color = Gold) }
-            if (boardView.isModified) {
+            TextButton(
+                onClick = vm::pauseGame,
+                enabled = game.status == GameStatus.PLAYING && !vm.paused,
+                contentPadding = CompactPadding,
+            ) { Text("Pause", color = Gold) }
+            if (boardView.isModified && !vm.paused) {
                 // Cartouche compact : n'apparaît qu'après un zoom ou un déplacement manuel.
                 FilledTonalButton(
                     onClick = boardView::recenter,
@@ -214,12 +221,42 @@ private fun EndCard(vm: GameViewModel, game: Game, modifier: Modifier) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, style = MaterialTheme.typography.headlineMedium)
+            if (game.config.daily != null) Text("Défi du jour", color = Gold)
             Text("Temps : ${formatTime(vm.elapsedSeconds)}")
+            vm.winInfo?.let { win ->
+                Text(starsText(win.stars), color = Gold, style = MaterialTheme.typography.headlineMedium)
+                when {
+                    win.newRecord -> Text("Nouveau record sur ce plateau !", color = Gold)
+                    win.firstWin -> Text("Premier succès sur ce plateau", color = Gold)
+                }
+            }
             if (game.canUndo) {
                 OutlinedButton(onClick = vm::undo) { Text("Annuler le dernier coup") }
             }
-            Button(onClick = vm::startGame) { Text("Rejouer") }
-            TextButton(onClick = vm::showSetup) { Text("Menu") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = vm::replay) { Text("Rejouer") }
+                if (game.config.daily == null && vm.layouts.size > 1) {
+                    Button(onClick = vm::playNext) { Text("Suivant") }
+                }
+            }
+            TextButton(onClick = vm::home) { Text("Menu") }
+        }
+    }
+}
+
+/** Remplace le plateau pendant la pause (les tuiles restent cachées). */
+@Composable
+private fun PausePanel(vm: GameViewModel, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text("Pause", style = MaterialTheme.typography.headlineMedium, color = Ivory)
+            Button(onClick = vm::resumePlay, modifier = Modifier.height(52.dp)) {
+                Text("Reprendre", style = MaterialTheme.typography.titleMedium)
+            }
+            OutlinedButton(onClick = vm::home) { Text("Menu") }
         }
     }
 }
