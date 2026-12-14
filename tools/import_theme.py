@@ -50,6 +50,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 OUT_W, OUT_H = 360, 486
+DETECT_W = 720  # largeur de travail pour repérer le cadre gravé
 ROOT = Path(__file__).resolve().parent.parent
 THEMES_DIR = ROOT / "app/src/main/assets/themes"
 
@@ -335,9 +336,12 @@ def frame_crop(image: Image.Image, corners, padding: float):
     mx, my = 0.01 * big_w, 0.01 * big_h
     first = [(mx, my), (big_w - mx, my), (big_w - mx, big_h - my), (mx, big_h - my)]
     face = image.transform((big_w, big_h), Image.PERSPECTIVE, homography(first, corners), Image.BICUBIC)
-    quad = frame_quad(face)
+    # Détection sur une copie de taille fixe : les seuils sont en pixels.
+    k = big_w / DETECT_W
+    quad = frame_quad(face.resize((DETECT_W, round(big_h / k))))
     if quad is None:
         return None
+    quad = [(x * k, y * k) for x, y in quad]
     px_, py_ = padding * OUT_W, padding * OUT_H
     inner = [(px_, py_), (OUT_W - px_, py_), (OUT_W - px_, OUT_H - py_), (px_, OUT_H - py_)]
     return face.transform((OUT_W, OUT_H), Image.PERSPECTIVE, homography(inner, quad), Image.BICUBIC)
