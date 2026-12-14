@@ -8,12 +8,15 @@ Usage :
 Exemple :
     python3 tools/import_theme.py Docs/Thème2 ninja "Ninja"
 
-Le dossier source contient 42 images (jpeg, png, webp), nommées en français ou en anglais :
-    Cercle1..9   Bambou1..9   Caractère1..9          (ou dots_1, bamboo_1, characters_1…)
-    VentdelEst  VentduSud  VentdOuest  VentduNord    (ou wind_east, wind_south…)
-    DragonFeu (rouge)  DragonBois (vert)  DragonAir (blanc)
-    Fleur1..4   Saison-Printemps  Saison-Eté  Saison-Automne  Saison-Hiver
-Majuscules, accents, tirets et espaces sont ignorés.
+Le dossier source contient 42 images (jpeg, png, webp). Le nom commence par la famille, suivie
+d'un numéro ou d'un mot-clé ; ce qui est entre les deux est libre (CercleNinja3, BambouSamourai7…) :
+    Cercle 1..9 · Bambou 1..9 · Caractère 1..9
+    Vent : Est, Sud, Ouest, Nord                  (VentEst, VentdelEst…)
+    Dragon : Rouge/Feu, Vert/Bois, Blanc/Air
+    Fleur : 1..4 ou Prunier, Orchidée, Chrysanthème, Bambou
+    Saison : 1..4 ou Printemps, Été, Automne, Hiver
+Les noms anglais marchent aussi (dots_1, bamboo_1, characters_1, wind_east, dragon_red,
+flower_1, season_1…). Majuscules, accents, tirets et espaces sont ignorés.
 
 Thème simplifié à 36 dessins : une seule image « Fleur » et une seule « Saison » suffisent,
 elles servent alors pour les 4 fleurs / les 4 saisons.
@@ -40,24 +43,52 @@ OUT_W, OUT_H = 360, 486
 ROOT = Path(__file__).resolve().parent.parent
 THEMES_DIR = ROOT / "app/src/main/assets/themes"
 
-# Nom standard (utilisé par l'appli) -> noms acceptés (normalisés : minuscules, sans accents ni ponctuation)
-ALIASES: dict[str, list[str]] = {}
-for n in range(1, 10):
-    ALIASES[f"dots_{n}"] = [f"cercle{n}", f"dots{n}"]
-    ALIASES[f"bamboo_{n}"] = [f"bambou{n}", f"bamboo{n}"]
-    ALIASES[f"characters_{n}"] = [f"caractere{n}", f"characters{n}"]
-for std, fr in [("east", "ventdelest"), ("south", "ventdusud"), ("west", "ventdouest"), ("north", "ventdunord")]:
-    ALIASES[f"wind_{std}"] = [fr, f"wind{std}"]
-for std, fr in [("red", "dragonfeu"), ("green", "dragonbois"), ("white", "dragonair")]:
-    ALIASES[f"dragon_{std}"] = [fr, f"dragon{std}"]
-for n in range(1, 5):
-    ALIASES[f"flower_{n}"] = [f"fleur{n}", f"flower{n}"]
-for n, fr in enumerate(["printemps", "ete", "automne", "hiver"], start=1):
-    ALIASES[f"season_{n}"] = [f"saison{fr}", f"season{n}"]
+# Familles : préfixes acceptés (normalisés) -> famille standard. Les fleurs passent avant les
+# bambous (« FleurBambou » est une fleur).
+FAMILIES = [
+    (("fleur", "flower"), "flower"),
+    (("saison", "season"), "season"),
+    (("cercle", "dots", "dot"), "dots"),
+    (("bambou", "bamboo"), "bamboo"),
+    (("caractere", "characters", "character"), "characters"),
+    (("vent", "wind"), "wind"),
+    (("dragon",), "dragon"),
+]
+# Mots-clés -> suffixe standard (« ouest » avant « est », qui en est la fin).
+KEYWORDS = {
+    "wind": [("ouest", "west"), ("west", "west"), ("est", "east"), ("east", "east"),
+             ("sud", "south"), ("south", "south"), ("nord", "north"), ("north", "north")],
+    "dragon": [("rouge", "red"), ("feu", "red"), ("red", "red"), ("vert", "green"), ("bois", "green"),
+               ("green", "green"), ("blanc", "white"), ("air", "white"), ("white", "white")],
+    "flower": [("prunier", "1"), ("orchidee", "2"), ("chrysantheme", "3"), ("chrisantheme", "3"),
+               ("bambou", "4"), ("bamboo", "4")],
+    "season": [("printemps", "1"), ("ete", "2"), ("automne", "3"), ("hiver", "4")],
+}
+COUNTS = {"dots": 9, "bamboo": 9, "characters": 9, "flower": 4, "season": 4}
+STANDARD_NAMES = (
+    [f"{family}_{n}" for family in ("dots", "bamboo", "characters") for n in range(1, 10)]
+    + [f"wind_{w}" for w in ("east", "south", "west", "north")]
+    + [f"dragon_{d}" for d in ("red", "green", "white")]
+    + [f"flower_{n}" for n in range(1, 5)] + [f"season_{n}" for n in range(1, 5)]
+)
 
-# Repli du thème simplifié (36 dessins).
-FALLBACK = {**{f"flower_{n}": ["fleur", "flower"] for n in range(1, 5)},
-            **{f"season_{n}": ["saison", "season"] for n in range(1, 5)}}
+
+def classify(name: str) -> str | None:
+    """Nom standard d'une image (« cercleninja3 » -> « dots_3 »), « flower_* » / « season_* »
+    pour une image de fleur ou de saison sans numéro, ou None si le nom n'est pas reconnu."""
+    for prefixes, family in FAMILIES:
+        prefix = next((p for p in prefixes if name.startswith(p)), None)
+        if prefix is None:
+            continue
+        rest = name[len(prefix):]
+        digits = "".join(c for c in rest if c.isdigit())
+        if family in COUNTS and digits and 1 <= int(digits[-1]) <= COUNTS[family]:
+            return f"{family}_{digits[-1]}"
+        for word, suffix in KEYWORDS.get(family, []):
+            if rest.endswith(word):
+                return f"{family}_{suffix}"
+        return f"{family}_*" if family in ("flower", "season") else None
+    return None
 
 
 def normalize(name: str) -> str:
@@ -94,16 +125,29 @@ def main() -> None:
     if not theme_id.isascii() or not theme_id.replace("_", "").isalnum() or not theme_id.islower():
         sys.exit("L'identifiant doit être en minuscules, sans accents ni espaces (ex. : ninja)")
 
-    files = {normalize(f.name): f for f in source.iterdir()
-             if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}}
+    images = sorted(f for f in source.iterdir() if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"})
+    found: dict[str, list[Path]] = {}
+    unused = []
+    for f in images:
+        std = classify(normalize(f.name))
+        if std is None:
+            unused.append(f)
+        else:
+            found.setdefault(std, []).append(f)
+
+    duplicates = [f"{std} : " + ", ".join(p.name for p in paths) for std, paths in found.items() if len(paths) > 1]
+    if duplicates:
+        sys.exit("Plusieurs images pour la même tuile :\n  " + "\n  ".join(duplicates))
+
     chosen: dict[str, Path] = {}
     missing = []
-    for std, names in ALIASES.items():
-        found = next((files[n] for n in names + FALLBACK.get(std, []) if n in files), None)
-        if found is None:
-            missing.append(f"{std} ({names[0]})")
+    for std in STANDARD_NAMES:
+        # Thème simplifié : une seule Fleur / une seule Saison sert pour les 4.
+        paths = found.get(std) or found.get(std.split("_")[0] + "_*")
+        if paths:
+            chosen[std] = paths[0]
         else:
-            chosen[std] = found
+            missing.append(std)
     if missing:
         sys.exit("Images manquantes :\n  " + "\n  ".join(missing))
 
@@ -126,7 +170,6 @@ def main() -> None:
 
     manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    unused = sorted(set(files.values()) - set(chosen.values()))
     total = sum(f.stat().st_size for f in out.glob("*.webp"))
     print(f"Thème « {display_name} » : {len(chosen)} images, {total // 1024} Ko -> {out.relative_to(ROOT)}")
     if unused:
