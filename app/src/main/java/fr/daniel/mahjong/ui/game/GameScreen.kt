@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.daniel.mahjong.engine.Game
 import fr.daniel.mahjong.engine.GameMode
@@ -43,6 +45,7 @@ import fr.daniel.mahjong.ui.theme.NightGlow
 
 private val TimeWarning = Color(0xFFE57373)
 private const val FLIGHT_MS = 230
+private val CompactPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
 
 /** Mémorise la position des cases de la barre (sans provoquer de recomposition). */
 private class BarLayoutHolder {
@@ -55,6 +58,7 @@ fun GameScreen(vm: GameViewModel) {
     val version = vm.version
     val labels = rememberTileLabels()
     val barHolder = remember { BarLayoutHolder() }
+    val boardView = remember(game) { BoardView() }
 
     Box(
         Modifier
@@ -62,12 +66,13 @@ fun GameScreen(vm: GameViewModel) {
             .background(Brush.radialGradient(listOf(NightGlow, Night))),
     ) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            InfoBar(vm, game, version)
+            InfoBar(vm, game, boardView, version)
             BoardCanvas(
                 game = game,
                 version = version,
                 hintTiles = vm.hintTiles,
                 labels = labels,
+                view = boardView,
                 onTap = vm::tap,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
@@ -121,15 +126,40 @@ private fun FlyingTile(flight: Flight, target: Rect?, labels: List<TextLayoutRes
 }
 
 @Composable
-private fun InfoBar(vm: GameViewModel, game: Game, @Suppress("UNUSED_PARAMETER") version: Int) {
+private fun InfoBar(
+    vm: GameViewModel,
+    game: Game,
+    boardView: BoardView,
+    @Suppress("UNUSED_PARAMETER") version: Int,
+) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = vm::showSetup) { Text("Menu", color = Gold) }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(vm.layoutName(), color = Ivory, style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = vm::showSetup, contentPadding = CompactPadding) { Text("Menu", color = Gold) }
+            if (boardView.isModified) {
+                // Cartouche compact : n'apparaît qu'après un zoom ou un déplacement manuel.
+                FilledTonalButton(
+                    onClick = boardView::recenter,
+                    contentPadding = CompactPadding,
+                    modifier = Modifier.height(32.dp),
+                ) { Text("Recentrer", style = MaterialTheme.typography.labelMedium) }
+            }
+        }
+        // Titre calé à droite, contre le chrono : il ne bouge pas quand « Recentrer » apparaît.
+        Column(
+            horizontalAlignment = Alignment.End,
+            modifier = Modifier.weight(1f).padding(start = 8.dp, end = 16.dp),
+        ) {
+            Text(
+                vm.layoutName(),
+                color = Ivory,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text("${game.remainingTiles} tuiles", color = Ivory, style = MaterialTheme.typography.bodySmall)
         }
         Column(horizontalAlignment = Alignment.End) {
