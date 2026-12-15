@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Mahjong Slave</string>
+    <!-- Titre de l'écran d'accueil. -->
+    <string name="home_title">Mahjong Slave</string>
 </resources>

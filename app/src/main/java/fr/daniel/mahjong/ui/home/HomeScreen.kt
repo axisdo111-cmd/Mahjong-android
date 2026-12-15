@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fr.daniel.mahjong.R
 import fr.daniel.mahjong.engine.GameMode
@@ -57,7 +58,7 @@ fun HomeScreen(vm: GameViewModel) {
                 contentDescription = null,
                 modifier = Modifier.size(170.dp).clip(RoundedCornerShape(32.dp)),
             )
-            Text("Mahjong", style = MaterialTheme.typography.headlineLarge, color = Gold)
+            Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineLarge, color = Gold)
             Spacer(Modifier.height(8.dp))
 
             val game = vm.game

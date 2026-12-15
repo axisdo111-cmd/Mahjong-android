@@ -108,14 +108,18 @@ private fun ThemePreview(vm: GameViewModel) {
             CircularProgressIndicator(color = Gold)
         } else {
             Canvas(Modifier.fillMaxSize()) {
-                val h = size.height
-                val w = h * TileSize.BODY_WIDTH / TileSize.BODY_HEIGHT
+                // Tuiles à la hauteur du cadre, réduites si les six ne tiennent pas en largeur
+                // (ombre portée comprise : 7 unités sur 109).
+                val perTile = faces.size + (faces.size - 1) * 0.12f + 7f / TileSize.BODY_WIDTH
+                val w = minOf(size.height * TileSize.BODY_WIDTH / TileSize.BODY_HEIGHT, size.width / perTile)
+                val h = w * TileSize.BODY_HEIGHT / TileSize.BODY_WIDTH
                 val gap = w * 0.12f
                 val total = faces.size * w + (faces.size - 1) * gap
                 val left = (size.width - total) / 2
+                val top = (size.height - h) / 2
                 faces.forEachIndexed { i, face ->
                     // La première tuile est montrée sélectionnée, pour voir la couleur choisie.
-                    drawTileIn(Rect(Offset(left + i * (w + gap), 0f), Size(w, h)), face, theme, selected = i == 0)
+                    drawTileIn(Rect(Offset(left + i * (w + gap), top), Size(w, h)), face, theme, selected = i == 0)
                 }
             }
         }
