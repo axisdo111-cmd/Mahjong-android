@@ -20,3 +20,6 @@ Docs/
 
 # Cache Python des outils
 __pycache__/
+
+# Appareil cible choisi dans Android Studio (réécrit automatiquement)
+/.idea/deploymentTargetSelector.xml
