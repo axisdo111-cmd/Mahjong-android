@@ -30,6 +30,8 @@ import fr.daniel.mahjong.ui.tiles.ThemeRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,6 +53,12 @@ data class LayoutChoice(val id: String, val name: String, val tileCount: Int, va
 /** Tuile en vol du plateau vers la barre (mode triple). */
 data class Flight(val id: Int, val tile: Int, val face: Int, val from: Rect)
 
+/** Paire en train de disparaître (mode paires). */
+data class Vanish(val id: Int, val tiles: List<Int>)
+
+/** Tuile bloquée touchée : elle tremble. */
+data class Shake(val id: Int, val tile: Int)
+
 /** Bilan affiché à la fin d'une partie gagnée. */
 data class WinInfo(val stars: Int, val firstWin: Boolean, val newRecord: Boolean)
 
@@ -62,6 +70,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = LayoutRepository(app.assets)
     private val themeRepository = ThemeRepository(app.assets)
     private val storage = Storage(app.filesDir)
+
+    private val sounds = SoundPlayer(app)
+
+    /** Événements de jeu, pour les vibrations (l'écran les déclenche). */
+    private val _feedback = MutableSharedFlow<Feedback>(extraBufferCapacity = 8)
+    val feedback: SharedFlow<Feedback> = _feedback
 
     /** Écritures sur disque, une à la fois et dans l'ordre. */
     private val io = Dispatchers.IO.limitedParallelism(1)
@@ -133,6 +147,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Tuiles de la barre en train de disparaître (groupe de trois complété). */
     var clearing: List<Int> by mutableStateOf(emptyList())
         private set
+
+    // --- Animations du plateau ---
+
+    var vanish: Vanish? by mutableStateOf(null)
+        private set
+    var shake: Shake? by mutableStateOf(null)
+        private set
+
+    /** Incrémenté à chaque remélange : les tuiles se retournent. */
+    var shuffleCount by mutableIntStateOf(0)
+        private set
+    private var nextAnimId = 0
 
     private var pendingCleared: List<Int> = emptyList()
     private var nextFlightId = 0
@@ -299,7 +325,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val game = game ?: return
         if (paused) return
         finishAnimations()
+        val before = game.status
         val result = game.tap(index)
+        when (result) {
+            TapResult.Ignored -> if (game.status == GameStatus.PLAYING && game.isPresent(index)) {
+                shake = Shake(nextAnimId++, index)
+                emit(Feedback.BLOCKED)
+            }
+            is TapResult.Selected, TapResult.Deselected -> emit(Feedback.SELECT)
+            is TapResult.Matched -> {
+                vanish = Vanish(nextAnimId++, listOf(result.first, result.second))
+                emit(Feedback.MATCH)
+            }
+            is TapResult.MovedToBar -> emit(if (result.cleared.isEmpty()) Feedback.TO_BAR else Feedback.TRIPLE)
+        }
         if (result is TapResult.MovedToBar) {
             val kind = TileFaces.kind(game.faceAt(index))
             val bar = displayBar.toMutableList()
@@ -310,8 +349,30 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             pendingCleared = result.cleared
         }
         if (result != TapResult.Ignored) hintTiles = emptyList()
+        endFeedback(before)
         checkEnd()
         changed()
+    }
+
+    /** L'animation de la paire retirée est finie. */
+    fun onVanishDone(id: Int) {
+        if (vanish?.id == id) vanish = null
+    }
+
+    fun onShakeDone(id: Int) {
+        if (shake?.id == id) shake = null
+    }
+
+    /** Son et vibration du coup ; [Feedback] est aussi transmis à l'écran pour la vibration. */
+    private fun emit(feedback: Feedback) {
+        if (settings.sound) sounds.play(feedback)
+        if (settings.haptics) _feedback.tryEmit(feedback)
+    }
+
+    private fun endFeedback(before: GameStatus) {
+        val status = game?.status ?: return
+        if (before != GameStatus.PLAYING || status == GameStatus.PLAYING) return
+        emit(if (status == GameStatus.WON) Feedback.WIN else Feedback.LOSE)
     }
 
     /** La tuile en vol est arrivée dans la barre. */
@@ -336,6 +397,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val game = game ?: return
         finishAnimations()
         if (game.undo()) {
+            emit(Feedback.UNDO)
             hintTiles = emptyList()
             displayBar = game.bar
             changed()
@@ -344,14 +406,21 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hint() {
         val game = game ?: return
-        game.hint()?.let { hintTiles = it }
+        game.hint()?.let {
+            hintTiles = it
+            emit(Feedback.HINT)
+        }
         changed()
     }
 
     fun shuffle() {
         val game = game ?: return
         finishAnimations()
+        val before = game.status
         if (game.shuffle()) {
+            shuffleCount++
+            emit(Feedback.SHUFFLE)
+            endFeedback(before)
             hintTiles = emptyList()
             checkEnd()
             changed()
@@ -386,6 +455,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     game.tick(now - last)
                     elapsedSeconds = game.elapsedMs / 1000
                     if (game.status != before) {
+                        endFeedback(before)
                         checkEnd()
                         changed()
                     }
@@ -477,6 +547,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Termine immédiatement les animations en cours (nouvel appui, annulation…). */
     private fun finishAnimations() {
+        vanish = null
+        shake = null
         flight = null
         clearing = emptyList()
         pendingCleared = emptyList()
@@ -484,6 +556,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun resetDisplay() {
+        vanish = null
+        shake = null
         hintTiles = emptyList()
         flight = null
         clearing = emptyList()
@@ -493,5 +567,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun changed() {
         version++
+    }
+
+    override fun onCleared() {
+        sounds.release()
     }
 }

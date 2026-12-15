@@ -45,8 +45,9 @@ Options indépendantes avant chaque partie : **chrono affiché** (oui/non) et **
 - Pas de déblocage : tous les plateaux sont ouverts dès le départ (choix du 15/12/2026).
 - Sauvegarde automatique (passage en arrière-plan, retour au menu) et reprise de la partie en cours ; l'historique d'annulation n'est pas conservé. Au retour dans l'appli, la partie est en pause (plateau caché).
 - Une partie abandonnée après au moins un coup (nouvelle partie lancée) compte comme perdue.
-- Mode **fort contraste** (accessibilité).
-- Vibrations et sons courts, désactivables.
+- Mode **fort contraste** (accessibilité) : tuiles bloquées plus sombres, liseré blanc sur les tuiles jouables, contours de sélection et d'indice plus épais.
+- Vibrations et sons courts, désactivables (Réglages) : sélection, paire, barre, triple, tuile bloquée, remélange, indice, annulation, victoire, défaite. Vibrations par le retour haptique du système (aucune permission).
+- Animations : paire qui s'efface en grossissant, tuile bloquée qui tremble, tuile sélectionnée soulevée, tuiles qui se retournent au remélange, contour d'indice qui pulse, carte de fin en fondu, pétales de prunier à la victoire.
 - Statistiques par mode : parties, victoires, séries, temps moyen ; défis réussis et série de jours ; records par plateau ; remise à zéro.
 
 ## Plateaux (100 et plus)
@@ -60,7 +61,7 @@ Options indépendantes avant chaque partie : **chrono affiché** (oui/non) et **
 ## Graphismes et licences
 - Tuiles **dessinées par le code** (vectoriel) ; caractères chinois via **Noto Serif CJK** (licence OFL), réduite aux caractères utiles.
 - Style par défaut : chinois traditionnel. Architecture **thèmes** (dessins, couleurs, fond) prévue dès le départ ; un seul thème en version 1.
-- Sons CC0 (Kenney.nl). Écran « Licences » pour les bibliothèques (Apache 2.0).
+- Sons **synthétisés par le script** `tools/generate_sounds.py` (WAV dans `res/raw/`, 248 Ko) : entièrement originaux, aucune licence à gérer. Écran « Licences » pour la police (OFL) et les bibliothèques (Apache 2.0).
 - Les images du dossier `Docs/` (non suivi par git) servent **uniquement de référence visuelle** : elles ne sont pas libres de droits et ne doivent jamais être intégrées à l'appli.
 
 ## Thèmes de tuiles

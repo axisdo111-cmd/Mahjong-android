@@ -41,7 +41,14 @@ interface TileArt {
 }
 
 /** Thème prêt à dessiner. */
-class TileTheme(val id: String, val name: String, val palette: TilePalette, val art: TileArt)
+class TileTheme(
+    val id: String,
+    val name: String,
+    val palette: TilePalette,
+    val art: TileArt,
+    /** Fort contraste : tuiles bloquées plus sombres, contours plus épais. */
+    val highContrast: Boolean = false,
+)
 
 /** Données d'un thème, chargées hors de l'interface (les images peuvent prendre un peu de temps). */
 sealed interface ThemeData {

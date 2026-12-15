@@ -1,6 +1,13 @@
 package fr.daniel.mahjong.ui.game
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -24,17 +31,23 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.daniel.mahjong.engine.Game
+import kotlin.math.sin
+import kotlin.random.Random
 import fr.daniel.mahjong.engine.GameMode
 import fr.daniel.mahjong.engine.GameStatus
 import fr.daniel.mahjong.ui.common.starsText
@@ -58,7 +71,9 @@ private class BarLayoutHolder {
 fun GameScreen(vm: GameViewModel) {
     val game = vm.game ?: return
     val version = vm.version
-    val theme = rememberTileTheme(vm.themeData)
+    val theme = rememberTileTheme(vm.themeData, vm.settings.highContrast)
+    val view = LocalView.current
+    LaunchedEffect(Unit) { vm.feedback.collect { view.vibrate(it) } }
     val barHolder = remember { BarLayoutHolder() }
     val boardView = remember(game) { BoardView() }
 
@@ -79,6 +94,11 @@ fun GameScreen(vm: GameViewModel) {
                 view = boardView,
                 onTap = vm::tap,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                vanish = vm.vanish,
+                shake = vm.shake,
+                shuffleCount = vm.shuffleCount,
+                onVanishDone = vm::onVanishDone,
+                onShakeDone = vm::onShakeDone,
             )
             if (game.mode == GameMode.PAIRS && game.noMovesAvailable && game.status == GameStatus.PLAYING) {
                 Text(
@@ -109,8 +129,14 @@ fun GameScreen(vm: GameViewModel) {
             FlyingTile(flight, target, theme, onLanded = { vm.onFlightLanded(flight.id) })
         }
 
-        if (game.status != GameStatus.PLAYING && vm.animationsDone) {
-            EndCard(vm, game, Modifier.align(Alignment.Center))
+        val ended = game.status != GameStatus.PLAYING && vm.animationsDone
+        if (ended && game.status == GameStatus.WON) Petals()
+        AnimatedVisibility(
+            visible = ended,
+            enter = fadeIn(tween(300)) + scaleIn(tween(350), initialScale = 0.8f),
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            EndCard(vm, game, Modifier)
         }
     }
 }
@@ -260,6 +286,36 @@ private fun PausePanel(vm: GameViewModel, modifier: Modifier) {
         }
     }
 }
+
+/** Pétales de prunier qui tombent après une victoire. */
+@Composable
+private fun Petals() {
+    val petals = remember {
+        val rng = Random(11)
+        List(36) { Petal(rng.nextFloat(), rng.nextFloat(), 0.6f + rng.nextFloat() * 0.8f, rng.nextFloat() * 6.28f) }
+    }
+    val time by rememberInfiniteTransition(label = "pétales").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(6000, easing = LinearEasing)),
+        label = "pétales",
+    )
+    Canvas(Modifier.fillMaxSize()) {
+        val r = size.minDimension * 0.012f
+        for (p in petals) {
+            val t = (time * p.speed + p.start) % 1f
+            val y = -r * 2 + t * (size.height + r * 4)
+            val x = p.x * size.width + sin(t * 9f + p.phase) * r * 3
+            val color = if (p.phase > 3.14f) PetalPink else PetalWhite
+            drawOval(color, Offset(x - r, y - r * 0.7f), Size(r * 2, r * 1.4f))
+        }
+    }
+}
+
+private data class Petal(val x: Float, val start: Float, val speed: Float, val phase: Float)
+
+private val PetalPink = Color(0xFFF4B6C8)
+private val PetalWhite = Color(0xFFFBEFF2)
 
 private fun counter(left: Int?): String = if (left == null) "" else " ($left)"
 

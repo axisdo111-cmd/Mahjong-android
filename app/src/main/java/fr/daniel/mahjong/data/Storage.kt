@@ -6,7 +6,7 @@ import fr.daniel.mahjong.engine.SavedGame
 import kotlinx.serialization.Serializable
 import java.io.File
 
-/** Choix faits avant la partie ; [layoutId] null = plateau surprise. */
+/** Choix de partie et réglages de l'appli ; [layoutId] null = plateau surprise. */
 @Serializable
 data class GameSettings(
     val mode: GameMode = GameMode.PAIRS,
@@ -15,6 +15,10 @@ data class GameSettings(
     val timeLimit: Boolean = false,
     val layoutId: String? = null,
     val themeId: String = "classique",
+    val sound: Boolean = true,
+    val haptics: Boolean = true,
+    /** Tuiles bloquées plus sombres, contours plus marqués (accessibilité). */
+    val highContrast: Boolean = false,
 )
 
 /** Fichiers sauvegardés dans le stockage privé de l'appli. */

@@ -15,6 +15,8 @@ import fr.daniel.mahjong.ui.theme.Night
 
 private val ShadowColor = Color.Black.copy(alpha = 0.35f)
 private val BlockedOverlay = Night.copy(alpha = 0.55f)
+private val BlockedOverlayStrong = Night.copy(alpha = 0.74f)
+private val FreeOutline = Color.White
 private val SelectedColor = GoldBright
 private val HintColor = JadeLight
 
@@ -37,7 +39,10 @@ fun DrawScope.drawTile(
     free: Boolean = true,
     selected: Boolean = false,
     hinted: Boolean = false,
+    /** Opacité du contour d'indice (il pulse). */
+    hintAlpha: Float = 1f,
 ) {
+    val strong = theme.highContrast
     val bodyTopLeft = Offset(body.left, body.top)
     val bodySize = Size(body.width, body.height)
     val faceTopLeft = Offset(face.left, face.top)
@@ -52,13 +57,17 @@ fun DrawScope.drawTile(
     drawRoundRect(theme.palette.edge, faceTopLeft, faceSize, radius, style = Stroke(2f))
 
     when {
-        !free -> drawRoundRect(BlockedOverlay, bodyTopLeft, bodySize, radius)
+        !free -> drawRoundRect(if (strong) BlockedOverlayStrong else BlockedOverlay, bodyTopLeft, bodySize, radius)
         selected -> {
             drawRoundRect(SelectedColor.copy(alpha = 0.30f), faceTopLeft, faceSize, radius)
-            drawRoundRect(SelectedColor, faceTopLeft, faceSize, radius, style = Stroke(6f))
+            drawRoundRect(SelectedColor, faceTopLeft, faceSize, radius, style = Stroke(if (strong) 10f else 6f))
         }
+        // Fort contraste : un liseré clair désigne chaque tuile jouable.
+        strong -> drawRoundRect(FreeOutline, faceTopLeft, faceSize, radius, style = Stroke(4f))
     }
-    if (hinted) drawRoundRect(HintColor, faceTopLeft, faceSize, radius, style = Stroke(7f))
+    if (hinted) {
+        drawRoundRect(HintColor.copy(alpha = hintAlpha), faceTopLeft, faceSize, radius, style = Stroke(if (strong) 11f else 7f))
+    }
 }
 
 /** Dessine une tuile libre qui remplit le rectangle d'écran [rect] (épaisseur comprise). */

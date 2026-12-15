@@ -2,6 +2,10 @@ package fr.daniel.mahjong.ui.game
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -17,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -25,8 +30,18 @@ import androidx.compose.ui.unit.IntSize
 import fr.daniel.mahjong.engine.Game
 import fr.daniel.mahjong.ui.tiles.TileTheme
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 private const val CAMERA_MS = 600
+private const val VANISH_MS = 260
+private const val SHAKE_MS = 320
+private const val FLIP_MS = 480
+
+/** Soulèvement de la tuile sélectionnée, en coordonnées « monde ». */
+private const val LIFT = 4f
 private const val MAX_USER_ZOOM = 4f
 
 /** Au plus près, une tuile occupe environ 1/3 de la largeur de l'écran. */
@@ -63,6 +78,11 @@ fun BoardCanvas(
     view: BoardView,
     onTap: (Int, Rect) -> Unit,
     modifier: Modifier = Modifier,
+    vanish: Vanish? = null,
+    shake: Shake? = null,
+    shuffleCount: Int = 0,
+    onVanishDone: (Int) -> Unit = {},
+    onShakeDone: (Int) -> Unit = {},
 ) {
     val geometry = remember(game) {
         TileGeometry(game.board.positions, TileSize.WIDTH, TileSize.HEIGHT, TileSize.LAYER_SHIFT, TileSize.THICKNESS)
@@ -76,6 +96,37 @@ fun BoardCanvas(
     val camY = remember(game) { Animatable(0f) }
     val camScale = remember(game) { Animatable(1f) }
     var cameraReady by remember(game) { mutableStateOf(false) }
+
+    // Paire retirée : elle grossit légèrement en s'effaçant.
+    val vanishProgress = remember { Animatable(1f) }
+    LaunchedEffect(vanish?.id) {
+        val v = vanish ?: return@LaunchedEffect
+        vanishProgress.snapTo(0f)
+        vanishProgress.animateTo(1f, tween(VANISH_MS))
+        onVanishDone(v.id)
+    }
+    // Tuile bloquée touchée : elle tremble.
+    val shakeProgress = remember { Animatable(1f) }
+    LaunchedEffect(shake?.id) {
+        val sh = shake ?: return@LaunchedEffect
+        shakeProgress.snapTo(0f)
+        shakeProgress.animateTo(1f, tween(SHAKE_MS))
+        onShakeDone(sh.id)
+    }
+    // Remélange : les tuiles se retournent.
+    val flip = remember(game) { Animatable(1f) }
+    LaunchedEffect(shuffleCount) {
+        if (shuffleCount == 0) return@LaunchedEffect
+        flip.snapTo(0f)
+        flip.animateTo(1f, tween(FLIP_MS, easing = FastOutSlowInEasing))
+    }
+    // Indice : le contour pulse.
+    val hintAlpha by rememberInfiniteTransition(label = "indice").animateFloat(
+        initialValue = 1f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
+        label = "indice",
+    )
 
     LaunchedEffect(target, viewSize) {
         val t = target ?: return@LaunchedEffect
@@ -134,12 +185,44 @@ fun BoardCanvas(
             )
             scale(s, s, pivot = Offset.Zero)
         }) {
+            val vanishing = vanish?.tiles.orEmpty()
+            val flipScale = abs(cos(PI * flip.value)).toFloat()
             for (i in geometry.drawOrder) {
-                if (!game.isPresent(i)) continue
-                drawTile(
-                    geometry.face(i), geometry.body(i), game.faceAt(i), theme,
-                    free = free[i], selected = game.selected == i, hinted = i in hintTiles,
-                )
+                val leaving = i in vanishing
+                if (!game.isPresent(i) && !leaving) continue
+                val face = geometry.face(i)
+                val selected = game.selected == i
+                var dx = if (selected) -LIFT else 0f
+                val dy = if (selected) -LIFT else 0f
+                if (shake?.tile == i) {
+                    val p = shakeProgress.value
+                    dx += (sin(p * PI * 6) * 9 * (1 - p)).toFloat()
+                }
+                val grow = if (leaving) 1f + 0.25f * vanishProgress.value else 1f
+                withTransform({
+                    translate(dx, dy)
+                    scale(grow * flipScale, grow, pivot = Offset(face.centerX, face.centerY))
+                }) {
+                    val draw = {
+                        drawTile(
+                            face, geometry.body(i), game.faceAt(i), theme,
+                            free = free[i] || leaving, selected = selected, hinted = i in hintTiles,
+                            hintAlpha = hintAlpha,
+                        )
+                    }
+                    if (leaving) {
+                        val b = geometry.body(i)
+                        val canvas = drawContext.canvas
+                        canvas.saveLayer(
+                            Rect(b.left - 12f, b.top - 12f, b.right + 12f, b.bottom + 12f),
+                            Paint().apply { alpha = 1f - vanishProgress.value },
+                        )
+                        draw()
+                        canvas.restore()
+                    } else {
+                        draw()
+                    }
+                }
             }
         }
     }

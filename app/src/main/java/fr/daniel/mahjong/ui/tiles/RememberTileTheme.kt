@@ -53,11 +53,11 @@ fun rememberClassicTexts(): ClassicTexts {
 
 /** Construit le thème à dessiner à partir de ses données chargées. */
 @Composable
-fun rememberTileTheme(data: ThemeData): TileTheme {
+fun rememberTileTheme(data: ThemeData, highContrast: Boolean = false): TileTheme {
     val texts = rememberClassicTexts()
-    return remember(data, texts) {
+    return remember(data, texts, highContrast) {
         when (data) {
-            ThemeData.Classic -> TileTheme(data.id, data.name, ClassicPalette, ClassicArt(texts))
+            ThemeData.Classic -> TileTheme(data.id, data.name, ClassicPalette, ClassicArt(texts), highContrast)
             is ThemeData.Images -> {
                 val colors = data.manifest.colors
                 TileTheme(
@@ -69,6 +69,7 @@ fun rememberTileTheme(data: ThemeData): TileTheme {
                         edge = parseColor(colors.edge, ClassicPalette.edge),
                     ),
                     ImageArt(data.bitmaps, data.manifest.badge, texts.badgeNumbers),
+                    highContrast,
                 )
             }
         }

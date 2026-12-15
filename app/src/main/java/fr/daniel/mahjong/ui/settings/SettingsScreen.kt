@@ -35,13 +35,14 @@ import fr.daniel.mahjong.engine.TileFaces
 import fr.daniel.mahjong.ui.common.Hint
 import fr.daniel.mahjong.ui.common.Section
 import fr.daniel.mahjong.ui.common.SubScreen
+import fr.daniel.mahjong.ui.common.SwitchRow
 import fr.daniel.mahjong.ui.game.GameViewModel
 import fr.daniel.mahjong.ui.game.TileSize
 import fr.daniel.mahjong.ui.game.drawTileIn
 import fr.daniel.mahjong.ui.theme.Gold
 import fr.daniel.mahjong.ui.tiles.rememberTileTheme
 
-/** Réglages de l'appli (thème des tuiles ; sons, vibrations et fort contraste viendront à l'étape 7). */
+/** Réglages de l'appli : thème des tuiles, sons, vibrations, fort contraste, licences. */
 @Composable
 fun SettingsScreen(vm: GameViewModel) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
@@ -59,6 +60,14 @@ fun SettingsScreen(vm: GameViewModel) {
         }
         ThemePreview(vm)
 
+        val settings = vm.settings
+        Section("Jeu")
+        SwitchRow("Sons", settings.sound) { vm.updateSettings(settings.copy(sound = it)) }
+        SwitchRow("Vibrations", settings.haptics) { vm.updateSettings(settings.copy(haptics = it)) }
+        SwitchRow("Fort contraste", settings.highContrast) { vm.updateSettings(settings.copy(highContrast = it)) }
+        Hint("Fort contraste : tuiles bloquées plus sombres, liseré blanc autour des tuiles jouables, contours plus épais.")
+        Hint("Les vibrations suivent aussi le réglage « retour tactile » d'Android.")
+
         Section("À propos")
         Hint("Toutes les parties sont gagnables : les tuiles sont distribuées à partir d'une solution.")
         OutlinedButton(onClick = { showLicenses = true }, modifier = Modifier.fillMaxWidth()) {
@@ -72,7 +81,7 @@ fun SettingsScreen(vm: GameViewModel) {
 /** Quelques tuiles dessinées avec le thème choisi. */
 @Composable
 private fun ThemePreview(vm: GameViewModel) {
-    val theme = rememberTileTheme(vm.themeData)
+    val theme = rememberTileTheme(vm.themeData, vm.settings.highContrast)
     val faces = remember {
         listOf(
             TileFaces.face(Suit.DOTS, 5), TileFaces.face(Suit.BAMBOO, 1), TileFaces.face(Suit.CHARACTERS, 3),
