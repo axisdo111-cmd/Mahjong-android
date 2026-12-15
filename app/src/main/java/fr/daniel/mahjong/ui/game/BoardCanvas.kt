@@ -41,7 +41,7 @@ private const val SHAKE_MS = 320
 private const val FLIP_MS = 480
 
 /** Soulèvement de la tuile sélectionnée, en coordonnées « monde ». */
-private const val LIFT = 4f
+private const val LIFT = 8f
 private const val MAX_USER_ZOOM = 4f
 
 /** Au plus près, une tuile occupe environ 1/3 de la largeur de l'écran. */

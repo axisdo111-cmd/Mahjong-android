@@ -70,7 +70,7 @@ private class BarLayoutHolder {
 fun GameScreen(vm: GameViewModel) {
     val game = vm.game ?: return
     val version = vm.version
-    val theme = rememberTileTheme(vm.themeData, vm.settings.highContrast)
+    val theme = rememberTileTheme(vm.themeData, vm.settings.highContrast, Color(vm.settings.selectionColor.argb))
     val barHolder = remember { BarLayoutHolder() }
     val boardView = remember(game) { BoardView() }
 

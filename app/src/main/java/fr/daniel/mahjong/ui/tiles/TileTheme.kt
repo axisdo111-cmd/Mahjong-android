@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import fr.daniel.mahjong.engine.Suit
 import fr.daniel.mahjong.engine.TileFaces
 import fr.daniel.mahjong.ui.game.WorldRect
+import fr.daniel.mahjong.ui.theme.GoldBright
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -48,6 +49,8 @@ class TileTheme(
     val art: TileArt,
     /** Fort contraste : tuiles bloquées plus sombres, contours plus épais. */
     val highContrast: Boolean = false,
+    /** Couleur du contour de la tuile sélectionnée. */
+    val selectionColor: Color = GoldBright,
 )
 
 /** Données d'un thème, chargées hors de l'interface (les images peuvent prendre un peu de temps). */

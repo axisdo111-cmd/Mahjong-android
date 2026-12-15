@@ -1,6 +1,21 @@
 package fr.daniel.mahjong.ui.settings
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import fr.daniel.mahjong.data.SelectionColor
+import fr.daniel.mahjong.ui.theme.Ivory
+import fr.daniel.mahjong.ui.theme.Slate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,6 +81,7 @@ fun SettingsScreen(vm: GameViewModel) {
         SwitchRow("Vibrations", settings.haptics) { vm.updateSettings(settings.copy(haptics = it)) }
         SwitchRow("Fort contraste", settings.highContrast) { vm.updateSettings(settings.copy(highContrast = it)) }
         Hint("Fort contraste : tuiles bloquées plus sombres, liseré blanc autour des tuiles jouables, contours plus épais.")
+        SelectionColorRow(settings.selectionColor) { vm.updateSettings(settings.copy(selectionColor = it)) }
 
         Section("À propos")
         Hint("Toutes les parties sont gagnables : les tuiles sont distribuées à partir d'une solution.")
@@ -80,7 +96,7 @@ fun SettingsScreen(vm: GameViewModel) {
 /** Quelques tuiles dessinées avec le thème choisi. */
 @Composable
 private fun ThemePreview(vm: GameViewModel) {
-    val theme = rememberTileTheme(vm.themeData, vm.settings.highContrast)
+    val theme = rememberTileTheme(vm.themeData, vm.settings.highContrast, Color(vm.settings.selectionColor.argb))
     val faces = remember {
         listOf(
             TileFaces.face(Suit.DOTS, 5), TileFaces.face(Suit.BAMBOO, 1), TileFaces.face(Suit.CHARACTERS, 3),
@@ -98,9 +114,33 @@ private fun ThemePreview(vm: GameViewModel) {
                 val total = faces.size * w + (faces.size - 1) * gap
                 val left = (size.width - total) / 2
                 faces.forEachIndexed { i, face ->
-                    drawTileIn(Rect(Offset(left + i * (w + gap), 0f), Size(w, h)), face, theme)
+                    // La première tuile est montrée sélectionnée, pour voir la couleur choisie.
+                    drawTileIn(Rect(Offset(left + i * (w + gap), 0f), Size(w, h)), face, theme, selected = i == 0)
                 }
             }
+        }
+    }
+}
+
+/** Pastilles de couleur pour la tuile sélectionnée. */
+@Composable
+private fun SelectionColorRow(current: SelectionColor, onChange: (SelectionColor) -> Unit) {
+    Text("Couleur de sélection", color = Ivory)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SelectionColor.entries.forEach { choice ->
+            val chosen = choice == current
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(choice.argb))
+                    .border(if (chosen) 3.dp else 1.dp, if (chosen) Ivory else Slate, CircleShape)
+                    .clickable(onClickLabel = choice.label) { onChange(choice) }
+                    .semantics { contentDescription = choice.label; selected = chosen },
+            )
         }
     }
 }

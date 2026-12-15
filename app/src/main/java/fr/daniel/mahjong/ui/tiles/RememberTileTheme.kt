@@ -12,6 +12,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import fr.daniel.mahjong.R
 import fr.daniel.mahjong.engine.Suit
 import fr.daniel.mahjong.ui.theme.Gold
+import fr.daniel.mahjong.ui.theme.GoldBright
 import fr.daniel.mahjong.ui.theme.Ivory
 import fr.daniel.mahjong.ui.theme.Jade
 
@@ -53,11 +54,11 @@ fun rememberClassicTexts(): ClassicTexts {
 
 /** Construit le thème à dessiner à partir de ses données chargées. */
 @Composable
-fun rememberTileTheme(data: ThemeData, highContrast: Boolean = false): TileTheme {
+fun rememberTileTheme(data: ThemeData, highContrast: Boolean = false, selectionColor: Color = GoldBright): TileTheme {
     val texts = rememberClassicTexts()
-    return remember(data, texts, highContrast) {
+    return remember(data, texts, highContrast, selectionColor) {
         when (data) {
-            ThemeData.Classic -> TileTheme(data.id, data.name, ClassicPalette, ClassicArt(texts), highContrast)
+            ThemeData.Classic -> TileTheme(data.id, data.name, ClassicPalette, ClassicArt(texts), highContrast, selectionColor)
             is ThemeData.Images -> {
                 val colors = data.manifest.colors
                 TileTheme(
@@ -70,6 +71,7 @@ fun rememberTileTheme(data: ThemeData, highContrast: Boolean = false): TileTheme
                     ),
                     ImageArt(data.bitmaps, data.manifest.badge, texts.badgeNumbers),
                     highContrast,
+                    selectionColor,
                 )
             }
         }

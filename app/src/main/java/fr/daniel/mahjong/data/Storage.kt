@@ -19,7 +19,19 @@ data class GameSettings(
     val haptics: Boolean = true,
     /** Tuiles bloquées plus sombres, contours plus marqués (accessibilité). */
     val highContrast: Boolean = false,
+    /** Couleur du contour de la tuile sélectionnée. */
+    val selectionColor: SelectionColor = SelectionColor.GOLD,
 )
+
+/** Couleurs proposées pour la tuile sélectionnée (pas de vert : c'est la couleur de l'indice). */
+@Serializable
+enum class SelectionColor(val label: String, val argb: Long) {
+    GOLD("Or", 0xFFF2C94C),
+    RED("Rouge", 0xFFE53935),
+    ORANGE("Orange", 0xFFFB8C00),
+    BLUE("Bleu", 0xFF1E88E5),
+    VIOLET("Violet", 0xFF8E24AA),
+}
 
 /** Fichiers sauvegardés dans le stockage privé de l'appli. */
 class Storage(dir: File) {
