@@ -70,8 +70,9 @@ Options indépendantes avant chaque partie : **chrono affiché** (oui/non) et **
 - Import : `python3 tools/import_theme.py <dossier_source> <id> "<Nom>"` — accepte les noms français (Cercle1, VentdelEst, DragonFeu, Saison-Eté…), recadre au format de la face (zone sombre et détaillée pour les images en paysage), compresse.
 - `theme.json` : `name`, `style` (`illustration` ou `symbole`), `badge` (pastille numéro + famille sur Cercles, Bambous, Caractères ; icône sur Fleurs et Saisons), `colors` (`face`, `side`, `edge`), `cadrage` (corrections manuelles du recadrage, 0 = gauche, 1 = droite).
 - Thème simplifié possible avec 36 images (une seule Fleur, une seule Saison).
+- **Deux versions** (product flavors) : `play` (publiée sur le Play Store) et `perso` (`fr.daniel.mahjong.perso`, « Mahjong perso », installable à côté). Les thèmes de `app/src/main/assets/themes/` sont dans les deux ; ceux de `app/src/perso/assets/themes/` (Ninja, non publiable) seulement dans `perso`. Import dans perso : option `--perso` de `tools/import_theme.py`.
 - Photos de tuiles en relief (images générées) : option `--photo` du script, qui redresse la perspective puis recale la face sur son cadre gravé ; coins et marges réglables par tuile dans `theme.json`.
-- Thèmes livrés : Classique, Ninja, Samouraï, Ivoire.
+- Thèmes livrés : Classique, Samouraï, Ivoire, Fées, Manga (versions play et perso) ; Ninja (version perso seulement).
 
 ## Écrans
 1. Accueil : Continuer, Nouvelle partie, Défi du jour (choix Paires / Triple), Plateaux, Statistiques, Réglages.

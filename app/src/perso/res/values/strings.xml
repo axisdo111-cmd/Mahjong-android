@@ -1,0 +1,4 @@
+<resources>
+    <!-- Nom distinct de la version Play Store sur l'écran d'accueil. -->
+    <string name="app_name">Mahjong perso</string>
+</resources>

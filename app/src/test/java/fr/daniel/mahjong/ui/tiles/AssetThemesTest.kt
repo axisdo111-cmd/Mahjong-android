@@ -7,11 +7,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Vérifie chaque thème livré dans `assets/themes/` : manifeste lisible et 42 images présentes. */
+/** Vérifie chaque thème livré (`main` et version `perso`) : manifeste lisible et 42 images présentes. */
 class AssetThemesTest {
 
-    private val dir = listOf(File("src/main/assets/themes"), File("app/src/main/assets/themes"))
-        .firstOrNull { it.isDirectory }
+    private val dirs = listOf("main", "perso").mapNotNull { set ->
+        listOf(File("src/$set/assets/themes"), File("app/src/$set/assets/themes")).firstOrNull { it.isDirectory }
+    }
 
     @Test
     fun `noms de fichiers uniques pour les 42 faces`() {
@@ -23,7 +24,10 @@ class AssetThemesTest {
 
     @Test
     fun `chaque theme est complet`() {
-        val themes = dir?.listFiles { f -> f.isDirectory }.orEmpty()
+        val themes = dirs.flatMap { it.listFiles { f -> f.isDirectory }.orEmpty().toList() }
+        assertTrue("aucun thème trouvé", themes.isNotEmpty())
+        val ids = themes.map { it.name }
+        assertEquals("thème présent dans main et perso", ids.toSet().size, ids.size)
         val json = Json { ignoreUnknownKeys = true }
         for (theme in themes) {
             val manifest = json.decodeFromString<ThemeManifest>(File(theme, "theme.json").readText())

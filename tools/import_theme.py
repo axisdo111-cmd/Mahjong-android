@@ -3,10 +3,14 @@
 Importe un thème de tuiles dans l'appli.
 
 Usage :
-    python3 tools/import_theme.py <dossier_source> <id_du_theme> "<Nom affiché>" [--photo]
+    python3 tools/import_theme.py <dossier_source> <id_du_theme> "<Nom affiché>" [--photo] [--perso]
 
 Exemple :
-    python3 tools/import_theme.py Docs/Thème2 ninja "Ninja"
+    python3 tools/import_theme.py Docs/ThèmeFairy fairy "Fées"
+
+Versions : par défaut le thème va dans app/src/main/assets/themes/ (versions play et perso).
+Avec --perso, il va dans app/src/perso/assets/themes/ (version perso seulement, jamais sur le
+Play Store, comme Ninja). Un thème déjà présent dans perso y reste lors d'un réimport.
 
 Le dossier source contient 42 images (jpeg, png, webp). Le nom commence par la famille, suivie
 d'un numéro ou d'un mot-clé ; ce qui est entre les deux est libre (CercleNinja3, BambouSamourai7…) :
@@ -53,6 +57,7 @@ OUT_W, OUT_H = 360, 486
 DETECT_W = 720  # largeur de travail pour repérer le cadre gravé
 ROOT = Path(__file__).resolve().parent.parent
 THEMES_DIR = ROOT / "app/src/main/assets/themes"
+PERSO_THEMES_DIR = ROOT / "app/src/perso/assets/themes"
 
 # Familles : préfixes acceptés (normalisés) -> famille standard. Les fleurs passent avant les
 # bambous (« FleurBambou » est une fleur).
@@ -362,7 +367,7 @@ def border_color(images) -> str:
 
 
 def main() -> None:
-    args = [a for a in sys.argv[1:] if a != "--photo"]
+    args = [a for a in sys.argv[1:] if a not in ("--photo", "--perso")]
     if len(args) != 3:
         sys.exit(__doc__)
     source, theme_id, display_name = Path(args[0]), args[1], args[2]
@@ -395,7 +400,10 @@ def main() -> None:
     if missing:
         sys.exit("Images manquantes :\n  " + "\n  ".join(missing))
 
-    out = THEMES_DIR / theme_id
+    perso = "--perso" in sys.argv or (PERSO_THEMES_DIR / theme_id).is_dir()
+    if perso and (THEMES_DIR / theme_id).is_dir():
+        sys.exit(f"Le thème {theme_id} existe déjà dans la version play : {THEMES_DIR / theme_id}")
+    out = (PERSO_THEMES_DIR if perso else THEMES_DIR) / theme_id
     out.mkdir(parents=True, exist_ok=True)
     manifest = out / "theme.json"
     data = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {

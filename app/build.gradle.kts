@@ -20,6 +20,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // play : version publiée sur le Play Store (sans le thème Ninja).
+    // perso : version personnelle avec Ninja (app/src/perso/assets/themes/ninja), installable à côté.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+        }
+        create("perso") {
+            dimension = "distribution"
+            applicationIdSuffix = ".perso"
+            versionNameSuffix = "-perso"
+        }
+    }
+
     buildTypes {
         release {
             optimization {
