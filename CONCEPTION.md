@@ -72,7 +72,7 @@ Options indépendantes avant chaque partie : **chrono affiché** (oui/non) et **
 - Thème simplifié possible avec 36 images (une seule Fleur, une seule Saison).
 - **Deux versions** (product flavors) : `play` (`fr.moncv.net.mahjong`, publiée sur le Play Store) et `perso` (`fr.daniel.mahjong`, l'identifiant d'origine qui garde les parties du téléphone, « Mahjong perso », installable à côté). Les thèmes de `app/src/main/assets/themes/` sont dans les deux ; ceux de `app/src/perso/assets/themes/` (Ninja, non publiable) seulement dans `perso`. Import dans perso : option `--perso` de `tools/import_theme.py`.
 - Photos de tuiles en relief (images générées) : option `--photo` du script, qui redresse la perspective puis recale la face sur son cadre gravé ; coins et marges réglables par tuile dans `theme.json`.
-- Thèmes livrés : Classique, Samouraï, Ivoire, Fées, Manga (versions play et perso) ; Ninja (version perso seulement).
+- Thèmes livrés : Classique, Samouraï, Ivoire, Fées, Manga, Bishōjo, Hanfu (versions play et perso) ; Ninja (version perso seulement).
 
 ## Écrans
 1. Accueil : Continuer, Nouvelle partie, Défi du jour (choix Paires / Triple), Plateaux, Statistiques, Réglages.
