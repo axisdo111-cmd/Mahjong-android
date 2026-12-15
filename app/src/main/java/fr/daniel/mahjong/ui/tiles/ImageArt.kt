@@ -2,9 +2,12 @@ package fr.daniel.mahjong.ui.tiles
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -16,11 +19,11 @@ import fr.daniel.mahjong.engine.TileFaces
 import fr.daniel.mahjong.ui.game.WorldRect
 import fr.daniel.mahjong.ui.theme.Ivory
 
-/** Marge entre le bord de la face et l'image (coordonnées « monde »). */
-private const val IMAGE_INSET = 6f
+/** Arrondi de la face, le même que celui du dessin de la tuile : l'image y est découpée. */
+private const val FACE_RADIUS = 12f
 
 /**
- * Thème importé : une image par face, encadrée dans la face ivoire. Avec [badge], une pastille
+ * Thème importé : une image par face, qui couvre toute la face. Avec [badge], une pastille
  * (symbole de la famille + numéro) aide à distinguer les Cercles, Bambous et Caractères, et une
  * icône rappelle que les fleurs (et les saisons) s'associent entre elles.
  */
@@ -32,17 +35,23 @@ class ImageArt(
 
     override fun DrawScope.drawFace(face: Int, area: WorldRect) {
         val image = bitmaps[face]
-        val w = area.width - 2 * IMAGE_INSET
-        val h = area.height - 2 * IMAGE_INSET
-        withTransform({
-            translate(area.left + IMAGE_INSET, area.top + IMAGE_INSET)
-            scale(w / image.width, h / image.height, pivot = Offset.Zero)
-        }) {
-            drawImage(
-                image,
-                dstSize = IntSize(image.width, image.height),
-                filterQuality = FilterQuality.Medium,
+        // L'image couvre toute la face (sans liseré uni autour), découpée selon son arrondi.
+        val clip = Path().apply {
+            addRoundRect(
+                RoundRect(area.left, area.top, area.left + area.width, area.top + area.height, CornerRadius(FACE_RADIUS)),
             )
+        }
+        clipPath(clip) {
+            withTransform({
+                translate(area.left, area.top)
+                scale(area.width / image.width, area.height / image.height, pivot = Offset.Zero)
+            }) {
+                drawImage(
+                    image,
+                    dstSize = IntSize(image.width, image.height),
+                    filterQuality = FilterQuality.Medium,
+                )
+            }
         }
         if (badge) drawBadge(face, area)
     }
