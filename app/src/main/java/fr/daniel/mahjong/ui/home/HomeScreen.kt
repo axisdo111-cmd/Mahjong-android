@@ -67,7 +67,9 @@ fun HomeScreen(vm: GameViewModel) {
                     Text("Continuer", style = MaterialTheme.typography.titleMedium)
                 }
                 Text(
-                    "${game.board.layout.name} · ${game.remainingTiles} tuiles · ${formatTime(vm.elapsedSeconds)}",
+                    // Le mode est rappelé : la bascule Paires / Triple ci-dessous ne change pas la partie en cours.
+                    "${game.board.layout.name} · ${if (game.mode == GameMode.TRIPLE) "Triple" else "Paires"} · " +
+                        "${game.remainingTiles} tuiles · ${formatTime(vm.elapsedSeconds)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = IvoryShade,
                 )
@@ -110,7 +112,8 @@ private fun DailyChallenge(vm: GameViewModel) {
         }
     }
     Text(
-        "Même plateau et même mélange pour tous ce jour-là · difficulté normale",
+        "Mode du défi du jour et des nouvelles parties · défi : même plateau et même mélange " +
+            "pour tous ce jour-là, difficulté normale",
         style = MaterialTheme.typography.bodySmall,
         color = IvoryShade,
     )
