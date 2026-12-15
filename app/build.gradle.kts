@@ -11,7 +11,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "fr.daniel.mahjong"
+        applicationId = "fr.moncv.net.mahjong"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -21,7 +21,8 @@ android {
     }
 
     // play : version publiée sur le Play Store (sans le thème Ninja).
-    // perso : version personnelle avec Ninja (app/src/perso/assets/themes/ninja), installable à côté.
+    // perso : version personnelle avec Ninja (app/src/perso/assets/themes/ninja), installable à côté ;
+    //         garde l'ancien identifiant pour conserver les parties déjà enregistrées sur le téléphone.
     flavorDimensions += "distribution"
     productFlavors {
         create("play") {
@@ -29,7 +30,7 @@ android {
         }
         create("perso") {
             dimension = "distribution"
-            applicationIdSuffix = ".perso"
+            applicationId = "fr.daniel.mahjong"
             versionNameSuffix = "-perso"
         }
     }
