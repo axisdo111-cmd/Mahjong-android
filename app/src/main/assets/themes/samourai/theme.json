@@ -1,6 +1,6 @@
 {
   "style": "illustration",
-  "badge": true,
+  "badge": false,
   "colors": {
     "face": "#F8F2E1",
     "side": "#369374",
