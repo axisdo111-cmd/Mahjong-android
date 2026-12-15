@@ -30,8 +30,6 @@ import fr.daniel.mahjong.ui.tiles.ThemeRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -72,10 +70,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val storage = Storage(app.filesDir)
 
     private val sounds = SoundPlayer(app)
-
-    /** Événements de jeu, pour les vibrations (l'écran les déclenche). */
-    private val _feedback = MutableSharedFlow<Feedback>(extraBufferCapacity = 8)
-    val feedback: SharedFlow<Feedback> = _feedback
+    private val haptics = HapticPlayer(app)
 
     /** Écritures sur disque, une à la fois et dans l'ordre. */
     private val io = Dispatchers.IO.limitedParallelism(1)
@@ -363,10 +358,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (shake?.id == id) shake = null
     }
 
-    /** Son et vibration du coup ; [Feedback] est aussi transmis à l'écran pour la vibration. */
+    /** Son et vibration du coup. */
     private fun emit(feedback: Feedback) {
         if (settings.sound) sounds.play(feedback)
-        if (settings.haptics) _feedback.tryEmit(feedback)
+        if (settings.haptics) haptics.play(feedback)
     }
 
     private fun endFeedback(before: GameStatus) {
@@ -571,5 +566,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         sounds.release()
+        haptics.cancel()
     }
 }

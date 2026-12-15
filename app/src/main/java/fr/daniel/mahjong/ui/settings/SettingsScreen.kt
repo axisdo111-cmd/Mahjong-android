@@ -66,7 +66,6 @@ fun SettingsScreen(vm: GameViewModel) {
         SwitchRow("Vibrations", settings.haptics) { vm.updateSettings(settings.copy(haptics = it)) }
         SwitchRow("Fort contraste", settings.highContrast) { vm.updateSettings(settings.copy(highContrast = it)) }
         Hint("Fort contraste : tuiles bloquées plus sombres, liseré blanc autour des tuiles jouables, contours plus épais.")
-        Hint("Les vibrations suivent aussi le réglage « retour tactile » d'Android.")
 
         Section("À propos")
         Hint("Toutes les parties sont gagnables : les tuiles sont distribuées à partir d'une solution.")

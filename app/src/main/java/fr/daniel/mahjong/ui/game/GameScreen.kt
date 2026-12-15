@@ -41,7 +41,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,8 +71,6 @@ fun GameScreen(vm: GameViewModel) {
     val game = vm.game ?: return
     val version = vm.version
     val theme = rememberTileTheme(vm.themeData, vm.settings.highContrast)
-    val view = LocalView.current
-    LaunchedEffect(Unit) { vm.feedback.collect { view.vibrate(it) } }
     val barHolder = remember { BarLayoutHolder() }
     val boardView = remember(game) { BoardView() }
 
