@@ -25,7 +25,7 @@ flower_1, season_1…). Majuscules, accents, tirets et espaces sont ignorés.
 Thème simplifié à 36 dessins : une seule image « Fleur » et une seule « Saison » suffisent,
 elles servent alors pour les 4 fleurs / les 4 saisons.
 
-Chaque image est recadrée au format de la face (86 × 116), réduite à 360 × 486 px et enregistrée
+Chaque image est recadrée au format de la face (100 × 130, soit 10:13), réduite à 360 × 468 px et enregistrée
 en WebP dans app/src/main/assets/themes/<id>/. Le fichier theme.json (nom, style, pastille,
 couleurs, cadrage) est créé s'il n'existe pas ; sinon seul le nom est mis à jour.
 
@@ -53,7 +53,10 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
-OUT_W, OUT_H = 360, 486
+# Format de la face dessinée par l'appli (TileSize.WIDTH × HEIGHT = 100 × 130), que l'image couvre entièrement.
+# Format conseillé pour les sources : 10:13 en portrait (ex. 1800 × 2340) ; une image 3:4 convient aussi
+# (environ 1 % rogné en haut et en bas). Garder chiffres et idéogrammes à ~8 % des bords (coins arrondis).
+OUT_W, OUT_H = 360, 468
 DETECT_W = 720  # largeur de travail pour repérer le cadre gravé
 ROOT = Path(__file__).resolve().parent.parent
 THEMES_DIR = ROOT / "app/src/main/assets/themes"

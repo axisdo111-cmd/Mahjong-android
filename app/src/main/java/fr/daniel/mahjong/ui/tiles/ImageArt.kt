@@ -42,9 +42,16 @@ class ImageArt(
             )
         }
         clipPath(clip) {
+            // Même échelle en largeur et en hauteur (pas de déformation) : l'image remplit la face,
+            // centrée, et ce qui dépasse est coupé. Les images importées à l'ancien format 86 × 116
+            // (plus étroit que la face 100 × 130) perdent ainsi ~2 % en haut et en bas au lieu d'être étirées.
+            val s = maxOf(area.width / image.width, area.height / image.height)
             withTransform({
-                translate(area.left, area.top)
-                scale(area.width / image.width, area.height / image.height, pivot = Offset.Zero)
+                translate(
+                    area.left + (area.width - image.width * s) / 2,
+                    area.top + (area.height - image.height * s) / 2,
+                )
+                scale(s, s, pivot = Offset.Zero)
             }) {
                 drawImage(
                     image,
